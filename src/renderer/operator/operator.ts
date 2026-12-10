@@ -1,67 +1,185 @@
-import type { PresentationState } from '../../shared/types';
+import type { Presentation, PresentationState, ProgramContent } from '../../shared/types';
+import { byId } from '../shared/dom';
+import { groupColor, renderSlide } from '../shared/slide';
 
-const api = window.openworship;
+const api = globalThis.openworship;
 
-const list = document.getElementById('slides') as HTMLOListElement;
-const status = document.getElementById('status') as HTMLSpanElement;
-const blankButton = document.getElementById('blank') as HTMLButtonElement;
+const songsList = byId('songs', HTMLUListElement);
+const scriptureList = byId('scripture', HTMLUListElement);
+const title = byId('title', HTMLHeadingElement);
+const slidesList = byId('slides', HTMLOListElement);
+const liveRender = byId('live-render', HTMLDivElement);
+const liveLabel = byId('live-label', HTMLDivElement);
+const outputs = byId('outputs', HTMLSpanElement);
 
-document.getElementById('prev')!.addEventListener('click', () => api.send({ type: 'prev' }));
-document.getElementById('next')!.addEventListener('click', () => api.send({ type: 'next' }));
-blankButton.addEventListener('click', () => api.send({ type: 'toggleBlank' }));
-document.getElementById('open-output')!.addEventListener('click', () => api.send({ type: 'openOutput' }));
+let current: PresentationState | null = null;
+/** Presentation shown in the slide grid (may differ from the live one). */
+let selectedId: string | null = null;
 
-document.addEventListener('keydown', (event) => {
-  if (event.repeat) return;
-  switch (event.key) {
-    case 'ArrowRight':
-    case 'ArrowDown':
-    case 'PageDown':
-    case ' ':
-      api.send({ type: 'next' });
-      break;
-    case 'ArrowLeft':
-    case 'ArrowUp':
-    case 'PageUp':
-      api.send({ type: 'prev' });
-      break;
-    case 'b':
-    case 'B':
-      api.send({ type: 'toggleBlank' });
-      break;
-    default:
-      return;
+function goNext(): void {
+  // Nothing live yet: start the selected presentation.
+  if (current?.live === null && selectedId !== null) {
+    api.send({ type: 'goto', presentationId: selectedId, slideIndex: 0 });
+  } else {
+    api.send({ type: 'next' });
   }
-  event.preventDefault();
-});
-
-function render(state: PresentationState): void {
-  list.replaceChildren(
-    ...state.slides.map((slide, index) => {
-      const item = document.createElement('li');
-      item.className = `slide ${slide.kind}`;
-      item.classList.toggle('live', index === state.index);
-      item.addEventListener('click', () => api.send({ type: 'goto', index }));
-
-      const caption = document.createElement('div');
-      caption.className = 'caption';
-      caption.textContent = slide.caption ?? '';
-      const text = document.createElement('div');
-      text.className = 'text';
-      text.textContent = slide.text;
-
-      item.append(caption, text);
-      return item;
-    }),
-  );
-  list.querySelector('.live')?.scrollIntoView({ block: 'nearest' });
-
-  blankButton.classList.toggle('active', state.blank);
-  status.textContent =
-    `Slide ${state.index + 1} / ${state.slides.length} · ` +
-    `${state.outputCount} output${state.outputCount === 1 ? '' : 's'}` +
-    (state.blank ? ' · BLANK' : '');
 }
 
-api.onState(render);
-api.getState().then(render);
+function goPrev(): void {
+  api.send({ type: 'prev' });
+}
+
+function clearOutputs(): void {
+  api.send({ type: 'clear' });
+}
+
+function slideContent(presentation: Presentation, index: number): ProgramContent {
+  const slide = presentation.slides[index];
+  const text = slide?.text ?? '';
+  return presentation.kind === 'scripture'
+    ? { kind: presentation.kind, text, caption: slide?.label ?? '' }
+    : { kind: presentation.kind, text };
+}
+
+function slideLabel(presentation: Presentation, index: number): HTMLDivElement {
+  const label = document.createElement('div');
+  const slideName = presentation.slides[index]?.label ?? '';
+  label.className = 'slide-label';
+  label.style.setProperty('--group', groupColor(slideName, presentation.kind));
+  const number = document.createElement('span');
+  number.className = 'number';
+  number.textContent = String(index + 1);
+  const name = document.createElement('span');
+  name.textContent = slideName;
+  label.append(number, name);
+  return label;
+}
+
+function slideTile(
+  state: PresentationState,
+  presentation: Presentation,
+  index: number,
+): HTMLLIElement {
+  const tile = document.createElement('li');
+  tile.className = 'slide';
+  tile.classList.toggle(
+    'live',
+    state.live?.presentationId === presentation.id && state.live.slideIndex === index,
+  );
+  tile.addEventListener('click', () => {
+    api.send({ type: 'goto', presentationId: presentation.id, slideIndex: index });
+  });
+
+  const frame = document.createElement('div');
+  frame.className = 'slide-frame';
+  const preview = document.createElement('div');
+  preview.className = 'slide-render';
+  renderSlide(preview, slideContent(presentation, index));
+  frame.append(preview);
+
+  tile.append(frame, slideLabel(presentation, index));
+  return tile;
+}
+
+function renderSlides(state: PresentationState): void {
+  const presentation = state.library.find((item) => item.id === selectedId);
+  title.textContent = presentation?.title ?? '';
+  if (presentation === undefined) {
+    slidesList.replaceChildren();
+    return;
+  }
+  slidesList.replaceChildren(
+    ...presentation.slides.map((_slide, index) => slideTile(state, presentation, index)),
+  );
+  slidesList.querySelector('.live')?.scrollIntoView({ block: 'nearest' });
+}
+
+function liveDescription(state: PresentationState): string {
+  if (state.live === null) {
+    return 'Nothing live';
+  }
+  const { presentationId, slideIndex } = state.live;
+  const presentation = state.library.find((item) => item.id === presentationId);
+  const slide = presentation?.slides[slideIndex];
+  if (state.program === null || presentation === undefined || slide === undefined) {
+    return 'Cleared';
+  }
+  return `${presentation.title} · ${slide.label}`;
+}
+
+function renderLive(state: PresentationState): void {
+  renderSlide(liveRender, state.program);
+  liveLabel.textContent = liveDescription(state);
+  outputs.textContent = `${state.outputCount} output${state.outputCount === 1 ? '' : 's'}`;
+}
+
+function renderAll(): void {
+  if (current === null) {
+    return;
+  }
+  const state = current;
+
+  const libraryItem = (presentation: Presentation): HTMLLIElement => {
+    const item = document.createElement('li');
+    item.textContent = presentation.title;
+    item.classList.toggle('selected', presentation.id === selectedId);
+    item.classList.toggle('live', presentation.id === state.live?.presentationId);
+    item.addEventListener('click', () => {
+      selectedId = presentation.id;
+      renderAll();
+    });
+    return item;
+  };
+  const ofKind = (kind: Presentation['kind']): HTMLLIElement[] =>
+    state.library.filter((item) => item.kind === kind).map((item) => libraryItem(item));
+
+  songsList.replaceChildren(...ofKind('song'));
+  scriptureList.replaceChildren(...ofKind('scripture'));
+  renderSlides(state);
+  renderLive(state);
+}
+
+function setState(state: PresentationState): void {
+  const previousLiveId = current?.live?.presentationId;
+  current = state;
+  // Follow the live presentation when it changes.
+  if (
+    selectedId === null ||
+    (state.live !== null && state.live.presentationId !== previousLiveId)
+  ) {
+    selectedId = state.live?.presentationId ?? state.library[0]?.id ?? null;
+  }
+  renderAll();
+}
+
+const KEY_ACTIONS: Readonly<Record<string, () => void>> = {
+  ArrowRight: goNext,
+  ArrowDown: goNext,
+  PageDown: goNext,
+  ' ': goNext,
+  ArrowLeft: goPrev,
+  ArrowUp: goPrev,
+  PageUp: goPrev,
+  Escape: clearOutputs,
+  b: clearOutputs,
+  B: clearOutputs,
+};
+
+document.addEventListener('keydown', (event) => {
+  const action = KEY_ACTIONS[event.key];
+  if (event.repeat || action === undefined) {
+    return;
+  }
+  event.preventDefault();
+  action();
+});
+
+byId('prev', HTMLButtonElement).addEventListener('click', goPrev);
+byId('next', HTMLButtonElement).addEventListener('click', goNext);
+byId('clear', HTMLButtonElement).addEventListener('click', clearOutputs);
+byId('open-output', HTMLButtonElement).addEventListener('click', () => {
+  api.send({ type: 'openOutput' });
+});
+
+api.onState(setState);
+setState(await api.getState());

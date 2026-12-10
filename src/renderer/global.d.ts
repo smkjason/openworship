@@ -1,7 +1,6 @@
 import type { OpenWorshipAPI } from '../shared/types';
 
 declare global {
-  interface Window {
-    openworship: OpenWorshipAPI;
-  }
+  /** Exposed by src/main/preload.ts. */
+  var openworship: OpenWorshipAPI;
 }

@@ -8,22 +8,22 @@ OpenWorship is a desktop app built with Electron and TypeScript. One **operator 
 
 ## Features (v0.1)
 
-- Operator window with a slide grid, **Prev / Next / Blank** controls and keyboard shortcuts
+- Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**
 - Outputs go fullscreen on external displays automatically when they are connected
-- Large, high-contrast, centered text designed for projectors and streams
+- Large, high-contrast, centered text designed for projectors and streams; thumbnails are exact scaled copies of the output
 
 ### Keyboard shortcuts (operator window)
 
-| Key                         | Action             |
-| --------------------------- | ------------------ |
-| `→` / `↓` / `Space` / `PgDn` | Next slide         |
-| `←` / `↑` / `PgUp`           | Previous slide     |
-| `B`                          | Toggle blank screen |
+| Key                          | Action         |
+| ---------------------------- | -------------- |
+| `→` / `↓` / `Space` / `PgDn` | Next slide     |
+| `←` / `↑` / `PgUp`           | Previous slide |
+| `Esc` / `B`                  | Clear outputs  |
 
 ## Getting started
 
-Requires [Node.js](https://nodejs.org/) 20 or newer.
+Requires [Node.js](https://nodejs.org/) 22 or newer.
 
 ```bash
 git clone https://github.com/smkjason/OpenWorship.git
@@ -32,15 +32,26 @@ npm install
 npm run dev
 ```
 
+The Electron binary downloads on first launch.
+
 ### Scripts
 
-| Script              | Description                                          |
-| ------------------- | ---------------------------------------------------- |
-| `npm run dev`       | Build and launch the app                             |
-| `npm run build`     | Compile TypeScript and copy assets into `dist/`      |
-| `npm start`         | Launch the already-built app                         |
-| `npm run typecheck` | Type-check without emitting files                    |
-| `npm run dist`      | Package installers with electron-builder (`release/`) |
+| Script              | Description                                                 |
+| ------------------- | ----------------------------------------------------------- |
+| `npm run dev`       | Start Vite (hot reload for the UI) and launch Electron      |
+| `npm run build`     | Production build of renderer, main and preload into `dist/` |
+| `npm start`         | Launch the already-built app                                |
+| `npm run check`     | Type-check, lint and format-check (run before committing)   |
+| `npm run typecheck` | `tsc` type-check only                                       |
+| `npm run lint`      | Oxlint with type-aware rules; `lint:fix` applies safe fixes |
+| `npm run format`    | Format with Oxfmt; `format:check` verifies only             |
+| `npm run dist`      | Package installers with electron-builder (`release/`)       |
+
+### Tooling
+
+Dev tooling comes from the [VoidZero](https://voidzero.dev/) stack: **Vite** builds and serves the app, **Oxlint** lints, and **Oxfmt** formats. TypeScript (`tsc`) is used for type-checking only.
+
+Linting is deliberately strict: every Oxlint category (including `pedantic`, `style` and `restriction`) is an error, with type-aware rules on. A rule is disabled only when it contradicts another rule, bans a core language feature, or duplicates the formatter; each exception is commented in `.oxlintrc.json`.
 
 ## Project structure
 
@@ -50,11 +61,16 @@ src/
   renderer/
     operator/  Operator control UI
     output/    Fullscreen lyrics/verse display
+    shared/    Slide rendering shared by output and thumbnails
   shared/      Types shared by main and renderers
-scripts/       Build helpers
+scripts/       Vite build and dev scripts
 ```
 
-The main process owns the presentation state. Renderers send commands (`next`, `prev`, `goto`, …) over IPC through a sandboxed preload bridge (`window.openworship`), and the main process broadcasts the new state to every window.
+The main process owns the presentation state. Renderers send commands (`next`, `prev`, `goto`, `clear`, …) over IPC through a sandboxed preload bridge (`window.openworship`), and the main process broadcasts the new state to every window.
+
+### Security
+
+The app follows Electron's [security checklist](https://www.electronjs.org/docs/latest/tutorial/security): every renderer is sandboxed with context isolation and no Node integration, pages have a strict Content Security Policy, new windows, navigation and `<webview>` are blocked, all permission requests are denied, and IPC messages are checked for sender and payload shape.
 
 ## License
 

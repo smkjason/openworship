@@ -1,0 +1,47 @@
+/*
+ * Slide rendering shared by output windows and operator thumbnails.
+ * Sizes use container query units so a thumbnail is an exact scaled
+ * copy of the full output. Wrap every .slide-render in a .slide-frame,
+ * which is the size container the units resolve against.
+ */
+.slide-frame {
+  container-type: size;
+  background: #000;
+}
+
+.slide-render {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4cqh;
+  padding: 6cqh 6cqw;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  text-align: center;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.slide-text {
+  font-size: 6.5cqh;
+  font-weight: 700;
+  line-height: 1.3;
+  white-space: pre-line;
+  text-shadow: 0 0.3cqh 1cqh rgb(0 0 0 / 80%);
+}
+
+.slide-render[data-kind='scripture'] .slide-text {
+  max-width: 85cqw;
+  font-size: 5.5cqh;
+  font-weight: 600;
+}
+
+.slide-caption {
+  font-size: 3cqh;
+  font-weight: 500;
+  color: #ffd75e;
+}

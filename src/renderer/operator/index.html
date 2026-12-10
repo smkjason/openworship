@@ -1,25 +1,56 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
     <title>OpenWorship — Operator</title>
-    <link rel="stylesheet" href="operator.css" />
+    <link rel="stylesheet" href="./operator.css" />
   </head>
   <body>
-    <header>
-      <h1>OpenWorship</h1>
-      <div class="controls">
-        <button id="prev" title="Previous (←)">◀ Prev</button>
-        <button id="next" class="primary" title="Next (→ / Space)">Next ▶</button>
-        <button id="blank" title="Blank outputs (B)">Blank</button>
+    <header class="toolbar">
+      <div class="brand">OpenWorship</div>
+      <div class="transport">
+        <button id="prev" class="icon" title="Previous slide (←)">◀</button>
+        <button id="next" class="icon" title="Next slide (→ / Space)">▶</button>
+      </div>
+      <div class="toolbar-right">
+        <span id="outputs" class="muted"></span>
         <button id="open-output" title="Open another output window">+ Output</button>
       </div>
-      <span id="status" class="status"></span>
     </header>
-    <main>
-      <ol id="slides" class="slides"></ol>
-    </main>
-    <script type="module" src="operator.js"></script>
+
+    <div class="workspace">
+      <aside class="library">
+        <section>
+          <h2>Songs</h2>
+          <ul id="songs" class="items"></ul>
+        </section>
+        <section>
+          <h2>Scripture</h2>
+          <ul id="scripture" class="items"></ul>
+        </section>
+      </aside>
+
+      <main class="editor">
+        <div class="editor-header">
+          <h1 id="title"></h1>
+        </div>
+        <ol id="slides" class="slides"></ol>
+      </main>
+
+      <aside class="live-panel">
+        <h2>Live</h2>
+        <div class="slide-frame live-preview">
+          <div id="live-render" class="slide-render"></div>
+        </div>
+        <div id="live-label" class="live-label muted"></div>
+        <button id="clear" class="clear" title="Clear outputs (Esc / B)">Clear</button>
+      </aside>
+    </div>
+
+    <script type="module" src="./operator.ts"></script>
   </body>
 </html>
