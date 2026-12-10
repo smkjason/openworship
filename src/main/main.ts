@@ -1,9 +1,16 @@
 import path from 'node:path';
-import { app, BrowserWindow, ipcMain, screen, session } from 'electron';
+import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { IPC } from '../shared/types';
-import type { Command, LivePosition, PresentationState, ProgramContent } from '../shared/types';
+import type {
+  Command,
+  DisplayInfo,
+  LivePosition,
+  PresentationState,
+  ProgramContent,
+} from '../shared/types';
 import { sampleLibrary } from './sample-library';
+import { hardenSecurity } from './security';
 
 /** Output windows opened at startup (e.g. projector + stream). */
 const DEFAULT_OUTPUT_COUNT = 2;
@@ -13,7 +20,14 @@ const devServerUrl = process.env['VITE_DEV_SERVER_URL'] ?? '';
 const rendererDir = path.join(__dirname, '..', 'renderer');
 const preload = path.join(__dirname, 'preload.js');
 
-const outputWindows = new Set<BrowserWindow>();
+interface Output {
+  win: BrowserWindow;
+  /** Display the output fills, or null when it is a regular window. */
+  displayId: number | null;
+}
+
+/** Open output windows by output number. */
+const outputs = new Map<number, Output>();
 
 const library = sampleLibrary;
 let live: LivePosition | null = null;
@@ -34,8 +48,25 @@ function program(): ProgramContent | null {
     : { kind: presentation.kind, text: slide.text };
 }
 
+function displays(): DisplayInfo[] {
+  const primaryId = screen.getPrimaryDisplay().id;
+  return screen.getAllDisplays().map((display, index) => ({
+    id: display.id,
+    label: display.label || `Display ${index + 1}`,
+    width: display.size.width,
+    height: display.size.height,
+    primary: display.id === primaryId,
+  }));
+}
+
 function snapshot(): PresentationState {
-  return { library, live, program: program(), outputCount: outputWindows.size };
+  return {
+    library,
+    live,
+    program: program(),
+    outputs: [...outputs].map(([id, { displayId }]) => ({ id, displayId })),
+    displays: displays(),
+  };
 }
 
 function broadcast(): void {
@@ -92,8 +123,54 @@ function createOperatorWindow(): void {
   });
 }
 
+/** Where an output sits on the primary display when it is a regular window. */
+function windowedBounds(n: number): Electron.Rectangle {
+  const { workArea } = screen.getPrimaryDisplay();
+  return { width: 960, height: 540, x: workArea.x + 40 * n, y: workArea.y + 40 * n };
+}
+
+/** Moves an output to fill a display, or back to a regular window (null). */
+function placeOutput(outputId: number, displayId: number | null): void {
+  const output = outputs.get(outputId);
+  const display = screen.getAllDisplays().find((d) => d.id === displayId);
+  if (!output || (displayId !== null && !display)) {
+    return;
+  }
+  output.displayId = displayId;
+  const { win } = output;
+  const move = (): void => {
+    if (display) {
+      win.setBounds(display.bounds);
+      win.setFullScreen(true);
+    } else {
+      win.setBounds(windowedBounds(outputId));
+    }
+  };
+  // A fullscreen window cannot be moved until it has left fullscreen.
+  if (win.isFullScreen()) {
+    win.once('leave-full-screen', move);
+    win.setFullScreen(false);
+  } else {
+    move();
+  }
+}
+
+/** Outputs on a display that was unplugged fall back to regular windows. */
+function handleDisplaysChanged(): void {
+  const displayIds = new Set(screen.getAllDisplays().map((d) => d.id));
+  for (const [id, { displayId }] of outputs) {
+    if (displayId !== null && !displayIds.has(displayId)) {
+      placeOutput(id, null);
+    }
+  }
+  broadcast();
+}
+
 function createOutputWindow(): void {
-  const n = outputWindows.size + 1;
+  let n = 1;
+  while (outputs.has(n)) {
+    n += 1;
+  }
   // Put each output on its own external display when available; otherwise
   // Open a regular window on the primary display.
   const primary = screen.getPrimaryDisplay();
@@ -103,20 +180,13 @@ function createOutputWindow(): void {
   const win = createWindow({
     title: `OpenWorship — Output ${n}`,
     backgroundColor: '#000000',
-    ...(display
-      ? { ...display.bounds, fullscreen: true, frame: false }
-      : {
-          width: 960,
-          height: 540,
-          x: primary.workArea.x + 40 * n,
-          y: primary.workArea.y + 40 * n,
-        }),
+    ...(display ? { ...display.bounds, fullscreen: true } : windowedBounds(n)),
   });
   win.setMenuBarVisibility(false);
   void loadPage(win, 'output', { n: String(n) });
-  outputWindows.add(win);
+  outputs.set(n, { win, displayId: display?.id ?? null });
   win.on('closed', () => {
-    outputWindows.delete(win);
+    outputs.delete(n);
     broadcast();
   });
   broadcast();
@@ -160,6 +230,10 @@ function handleCommand(command: Command): void {
       createOutputWindow();
       return;
     }
+    case 'placeOutput': {
+      placeOutput(command.outputId, command.displayId);
+      break;
+    }
     default: {
       const unknownCommand: never = command;
       throw new Error(`Unknown command: ${JSON.stringify(unknownCommand)}`);
@@ -181,6 +255,10 @@ function isCommand(value: unknown): value is Command {
     };
     return typeof presentationId === 'string' && typeof slideIndex === 'number';
   }
+  if (type === 'placeOutput') {
+    const { outputId, displayId } = value as { outputId?: unknown; displayId?: unknown };
+    return typeof outputId === 'number' && (displayId === null || typeof displayId === 'number');
+  }
   return type === 'next' || type === 'prev' || type === 'clear' || type === 'openOutput';
 }
 
@@ -188,26 +266,6 @@ function isCommand(value: unknown): value is Command {
 function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
   const url = event.senderFrame?.url ?? '';
   return devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file://');
-}
-
-/** Electron security checklist: https://www.electronjs.org/docs/latest/tutorial/security */
-function hardenSecurity(): void {
-  // Deny every permission request (camera, notifications, etc.).
-  session.defaultSession.setPermissionRequestHandler((_contents, _permission, callback) => {
-    callback(false);
-  });
-  session.defaultSession.setPermissionCheckHandler(() => false);
-
-  app.on('web-contents-created', (_event, contents) => {
-    // No popups, no navigating away from our pages, no <webview>.
-    contents.setWindowOpenHandler(() => ({ action: 'deny' }));
-    contents.on('will-navigate', (event) => {
-      event.preventDefault();
-    });
-    contents.on('will-attach-webview', (event) => {
-      event.preventDefault();
-    });
-  });
 }
 
 async function start(): Promise<void> {
@@ -219,6 +277,10 @@ async function start(): Promise<void> {
     }
   });
   ipcMain.handle(IPC.getState, (event) => (isTrustedSender(event) ? snapshot() : null));
+
+  screen.on('display-added', handleDisplaysChanged);
+  screen.on('display-removed', handleDisplaysChanged);
+  screen.on('display-metrics-changed', handleDisplaysChanged);
 
   createOperatorWindow();
   for (let i = 0; i < DEFAULT_OUTPUT_COUNT; i += 1) {

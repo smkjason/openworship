@@ -29,13 +29,30 @@ export interface ProgramContent {
   caption?: string;
 }
 
+/** A screen connected to the computer. */
+export interface DisplayInfo {
+  id: number;
+  label: string;
+  width: number;
+  height: number;
+  primary: boolean;
+}
+
+export interface OutputInfo {
+  /** Number shown in the output's title and corner label. */
+  id: number;
+  /** Display the output fills, or null when it is a regular window. */
+  displayId: number | null;
+}
+
 export interface PresentationState {
   library: Presentation[];
   live: LivePosition | null;
   /** Content on the outputs, or null when cleared. */
   program: ProgramContent | null;
-  /** Number of output windows currently open. */
-  outputCount: number;
+  /** Output windows currently open. */
+  outputs: OutputInfo[];
+  displays: DisplayInfo[];
 }
 
 export type Command =
@@ -43,7 +60,8 @@ export type Command =
   | { type: 'prev' }
   | { type: 'goto'; presentationId: string; slideIndex: number }
   | { type: 'clear' }
-  | { type: 'openOutput' };
+  | { type: 'openOutput' }
+  | { type: 'placeOutput'; outputId: number; displayId: number | null };
 
 /** API exposed to renderers on `window.openworship` by the preload script. */
 export interface OpenWorshipAPI {

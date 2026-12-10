@@ -223,3 +223,30 @@ button.icon {
   background: var(--danger);
   border-color: var(--danger);
 }
+
+.outputs-heading {
+  margin-top: 12px;
+}
+.output-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.output-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.output-list select {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+}

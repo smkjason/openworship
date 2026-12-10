@@ -1,4 +1,9 @@
-import type { Presentation, PresentationState, ProgramContent } from '../../shared/types';
+import type {
+  OutputInfo,
+  Presentation,
+  PresentationState,
+  ProgramContent,
+} from '../../shared/types';
 import { byId } from '../shared/dom';
 import { groupColor, renderSlide } from '../shared/slide';
 
@@ -11,6 +16,7 @@ const slidesList = byId('slides', HTMLOListElement);
 const liveRender = byId('live-render', HTMLDivElement);
 const liveLabel = byId('live-label', HTMLDivElement);
 const outputs = byId('outputs', HTMLSpanElement);
+const outputList = byId('output-list', HTMLUListElement);
 
 let current: PresentationState | null = null;
 /** Presentation shown in the slide grid (may differ from the live one). */
@@ -110,7 +116,35 @@ function liveDescription(state: PresentationState): string {
 function renderLive(state: PresentationState): void {
   renderSlide(liveRender, state.program);
   liveLabel.textContent = liveDescription(state);
-  outputs.textContent = `${state.outputCount} output${state.outputCount === 1 ? '' : 's'}`;
+  outputs.textContent = `${state.outputs.length} output${state.outputs.length === 1 ? '' : 's'}`;
+}
+
+/** One row per output with a menu for choosing the display it fills. */
+function outputItem(state: PresentationState, output: OutputInfo): HTMLLIElement {
+  const item = document.createElement('li');
+  const name = document.createElement('span');
+  name.textContent = `Output ${output.id}`;
+
+  const select = document.createElement('select');
+  select.title = `Display for output ${output.id}`;
+  select.append(new Option('Window', ''));
+  for (const display of state.displays) {
+    const suffix = display.primary ? ', primary' : '';
+    const label = `${display.label} (${display.width}×${display.height}${suffix})`;
+    select.append(new Option(label, String(display.id)));
+  }
+  select.value = output.displayId === null ? '' : String(output.displayId);
+  select.addEventListener('change', () => {
+    const displayId = select.value === '' ? null : Number(select.value);
+    api.send({ type: 'placeOutput', outputId: output.id, displayId });
+  });
+
+  item.append(name, select);
+  return item;
+}
+
+function renderOutputs(state: PresentationState): void {
+  outputList.replaceChildren(...state.outputs.map((output) => outputItem(state, output)));
 }
 
 function renderAll(): void {
@@ -137,6 +171,7 @@ function renderAll(): void {
   scriptureList.replaceChildren(...ofKind('scripture'));
   renderSlides(state);
   renderLive(state);
+  renderOutputs(state);
 }
 
 function setState(state: PresentationState): void {
