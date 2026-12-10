@@ -16,18 +16,6 @@ Church volunteers running slides on a Sunday morning: often non-technical, under
 - **Multiple outputs:** one operator drives several independent outputs (main projector, livestream, confidence monitor).
 - **Free and open:** AGPL-3.0, no accounts or subscriptions required, works offline.
 
-## MVP scope
+## Roadmap
 
-- Library of songs (lyrics split into labeled slides such as Verse, Chorus, Bridge)
-- Bible verses shown with their reference
-- Operator window: library, slide grid, live preview, next/previous, clear
-- At least two output windows, fullscreen on external displays when available
-
-## Not yet (later, maybe)
-
-- Song and Bible import, editing and search
-- Themes and backgrounds, per-output styling (e.g. lower thirds for streams)
-- Media (images, video), announcements, timers
-- Stage display and remote control
-
-These are open questions. Ask before starting on any of them.
+What we are building and in what order lives in [ROADMAP.md](ROADMAP.md).

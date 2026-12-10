@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for AI agents and other contributors working in this repository. Read [VISION.md](VISION.md) for what we are building and why.
+Guidance for AI agents and other contributors working in this repository. Read [VISION.md](VISION.md) for why we are building this and [ROADMAP.md](ROADMAP.md) for what comes next; work on the current tier unless asked otherwise.
 
 **If anything is unclear or a decision has real trade-offs, ask the maintainer instead of guessing.**
 
