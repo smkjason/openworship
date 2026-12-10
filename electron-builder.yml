@@ -1,0 +1,16 @@
+# Packaging skeleton. Run `npm run dist` to build installers into release/.
+appId: org.openworship.app
+productName: OpenWorship
+directories:
+  output: release
+files:
+  - dist/**/*
+  - package.json
+mac:
+  category: public.app-category.productivity
+  target: dmg
+win:
+  target: nsis
+linux:
+  target: AppImage
+  category: Office

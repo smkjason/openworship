@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'" />
+    <title>OpenWorship — Operator</title>
+    <link rel="stylesheet" href="operator.css" />
+  </head>
+  <body>
+    <header>
+      <h1>OpenWorship</h1>
+      <div class="controls">
+        <button id="prev" title="Previous (←)">◀ Prev</button>
+        <button id="next" class="primary" title="Next (→ / Space)">Next ▶</button>
+        <button id="blank" title="Blank outputs (B)">Blank</button>
+        <button id="open-output" title="Open another output window">+ Output</button>
+      </div>
+      <span id="status" class="status"></span>
+    </header>
+    <main>
+      <ol id="slides" class="slides"></ol>
+    </main>
+    <script type="module" src="operator.js"></script>
+  </body>
+</html>
