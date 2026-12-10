@@ -6,6 +6,8 @@ OpenWorship is a desktop app built with Electron and TypeScript. One **operator 
 
 > **Status:** early v0.1 scaffold. The operator can step through placeholder slides; song and Bible libraries come next.
 
+See [VISION.md](VISION.md) for the project's goals and [AGENTS.md](AGENTS.md) for contributor and agent guidelines. Questions are welcome: please ask rather than guess.
+
 ## Features (v0.1)
 
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
