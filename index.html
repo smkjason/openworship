@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OpenWorship</title>
+  <meta name="description" content="OpenWorship — free, open-source worship presentation software." />
+  <style>
+    :root {
+      --bg: #fafaf9;
+      --fg: #1c1917;
+      --muted: #57534e;
+      --accent: #1c1917;
+      --accent-fg: #fafaf9;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0c0a09;
+        --fg: #fafaf9;
+        --muted: #a8a29e;
+        --accent: #fafaf9;
+        --accent-fg: #0c0a09;
+      }
+    }
+    * { box-sizing: border-box; margin: 0; }
+    html, body { height: 100%; }
+    body {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      text-align: center;
+    }
+    h1 {
+      font-size: clamp(2.5rem, 8vw, 4.5rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    p {
+      max-width: 32rem;
+      margin-top: 1rem;
+      font-size: 1.125rem;
+      line-height: 1.6;
+      color: var(--muted);
+    }
+    .download {
+      display: inline-block;
+      margin-top: 2rem;
+      padding: 0.875rem 1.75rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+      text-decoration: none;
+      transition: opacity 0.15s;
+    }
+    .download:hover { opacity: 0.85; }
+    footer {
+      position: fixed;
+      bottom: 1.25rem;
+      font-size: 0.875rem;
+    }
+    footer a { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>OpenWorship</h1>
+    <p>Free, open-source worship presentation software. Project lyrics, scripture, and media for your services — simple to use, free forever.</p>
+    <a class="download" href="https://github.com/smkjason/OpenWorship/releases/latest">Download</a>
+  </main>
+  <footer>
+    <a href="https://github.com/smkjason/OpenWorship">View on GitHub</a>
+  </footer>
+</body>
+</html>
