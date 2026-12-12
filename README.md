@@ -13,6 +13,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**
 - Outputs go fullscreen on external displays automatically when they are connected
+- Song editor: type or paste a whole song, with live slide previews as you go (see [Adding songs](#adding-songs))
 - Large, high-contrast, centered text designed for projectors and streams; thumbnails are exact scaled copies of the output
 
 ### Keyboard shortcuts (operator window)
@@ -22,6 +23,23 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 | `→` / `↓` / `Space` / `PgDn` | Next slide     |
 | `←` / `↑` / `PgUp`           | Previous slide |
 | `Esc` / `B`                  | Clear outputs  |
+
+### Adding songs
+
+Click **New** in the operator's Songs list, or **Edit** above a song's slides, and type or paste the lyrics. The slide grid previews the slides as you type. Click **Save** when you're done.
+
+Songs are saved in `Documents/OpenWorship/Songs` as `.ows` files, one per song, with the song title as the file name. An `.ows` file is plain UTF-8 text in the format below, so a hymn is usually under 1 KB, and you can also write songs in any text editor. **Folder** opens the songs folder. Click **Reload** after changing files outside the app. On first launch the folder is created with a few sample hymns.
+
+```text
+[Verse 1]
+Amazing grace! How sweet the sound
+That saved a wretch like me!
+
+[Chorus]
+...
+```
+
+A blank line starts a new slide. A `[Label]` line names the slides that follow it until the next label.
 
 ## Getting started
 

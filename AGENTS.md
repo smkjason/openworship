@@ -55,7 +55,7 @@ scripts/             Vite build/dev scripts
 
 - The **main process owns all state** (library, live slide, cleared). Renderers send `Command`s over IPC; main validates them, updates state, and broadcasts a `PresentationState` to every window.
 - Output windows and operator thumbnails share one renderer (`src/renderer/shared/slide.ts` + `slide.css`). Slide sizing uses container query units, so wrap every `.slide-render` in a `.slide-frame`.
-- Song and Bible data are placeholders in `src/main/sample-library.ts`. Only use public-domain texts (e.g. KJV, old hymns) in the repo.
+- Songs are `.ows` files (plain-text format in `src/shared/song-format.ts`) in the user's `Documents/OpenWorship/Songs` folder, read and written by `src/main/song-files.ts` and edited in the operator's song editor (`src/renderer/operator/song-editor.ts`). The folder is seeded from the sample songs on first run. Bible data is still a placeholder in `src/main/sample-library.ts`. Only use public-domain texts (e.g. KJV, old hymns) in the repo.
 
 ## Rules to keep
 

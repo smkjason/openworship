@@ -6,11 +6,15 @@ import type {
   Command,
   DisplayInfo,
   LivePosition,
+  Presentation,
   PresentationState,
   ProgramContent,
+  SongCommand,
 } from '../shared/types';
 import { sampleLibrary } from './sample-library';
 import { hardenSecurity } from './security';
+import { isCommand } from './commands';
+import { loadSongLibrary, runSongCommand } from './song-files';
 
 /** Output windows opened at startup (e.g. projector + stream). */
 const DEFAULT_OUTPUT_COUNT = 2;
@@ -29,7 +33,7 @@ interface Output {
 /** Open output windows by output number. */
 const outputs = new Map<number, Output>();
 
-const library = sampleLibrary;
+let library: Presentation[] = sampleLibrary;
 let live: LivePosition | null = null;
 let cleared = false;
 
@@ -192,6 +196,18 @@ function createOutputWindow(): void {
   broadcast();
 }
 
+/** Runs a song command, if any, then reloads songs (keeping the library on failure). */
+async function reloadSongs(command?: SongCommand): Promise<void> {
+  if (command) {
+    await runSongCommand(command);
+  }
+  const songs = await loadSongLibrary();
+  if (songs) {
+    library = [...songs, ...sampleLibrary.filter((p) => p.kind === 'scripture')];
+  }
+  broadcast();
+}
+
 function goto(presentationId: string, slideIndex: number): void {
   const presentation = library.find((p) => p.id === presentationId);
   if (!presentation || !Number.isInteger(slideIndex)) {
@@ -230,6 +246,12 @@ function handleCommand(command: Command): void {
       createOutputWindow();
       return;
     }
+    case 'reloadSongs':
+    case 'openSongsFolder':
+    case 'saveSong': {
+      void reloadSongs(command);
+      return;
+    }
     case 'placeOutput': {
       placeOutput(command.outputId, command.displayId);
       break;
@@ -240,26 +262,6 @@ function handleCommand(command: Command): void {
     }
   }
   broadcast();
-}
-
-/** IPC payloads come from a renderer, so validate their shape. */
-function isCommand(value: unknown): value is Command {
-  if (typeof value !== 'object' || value === null) {
-    return false;
-  }
-  const { type } = value as { type?: unknown };
-  if (type === 'goto') {
-    const { presentationId, slideIndex } = value as {
-      presentationId?: unknown;
-      slideIndex?: unknown;
-    };
-    return typeof presentationId === 'string' && typeof slideIndex === 'number';
-  }
-  if (type === 'placeOutput') {
-    const { outputId, displayId } = value as { outputId?: unknown; displayId?: unknown };
-    return typeof outputId === 'number' && (displayId === null || typeof displayId === 'number');
-  }
-  return type === 'next' || type === 'prev' || type === 'clear' || type === 'openOutput';
 }
 
 /** Only accept IPC from our own pages (built files or the dev server). */
@@ -282,6 +284,7 @@ async function start(): Promise<void> {
   screen.on('display-removed', handleDisplaysChanged);
   screen.on('display-metrics-changed', handleDisplaysChanged);
 
+  await reloadSongs();
   createOperatorWindow();
   for (let i = 0; i < DEFAULT_OUTPUT_COUNT; i += 1) {
     createOutputWindow();

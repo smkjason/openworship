@@ -25,7 +25,20 @@
     <div class="workspace">
       <aside class="library">
         <section>
-          <h2>Songs</h2>
+          <div class="section-header">
+            <h2>Songs</h2>
+            <button id="new-song" class="small" title="Write a new song">New</button>
+            <button
+              id="open-songs-folder"
+              class="small"
+              title="Open the songs folder to add or edit song files"
+            >
+              Folder
+            </button>
+            <button id="reload-songs" class="small" title="Reload songs after editing the files">
+              Reload
+            </button>
+          </div>
           <ul id="songs" class="items"></ul>
         </section>
         <section>
@@ -37,7 +50,28 @@
       <main class="editor">
         <div class="editor-header">
           <h1 id="title"></h1>
+          <button id="edit-song" class="small" title="Edit this song's text">Edit</button>
         </div>
+        <form id="song-editor" class="song-editor" hidden>
+          <input
+            id="song-title"
+            placeholder="Song title"
+            required
+            maxlength="120"
+            pattern='[^/\\:*?"&lt;&gt;|]+'
+            title='Song title (cannot contain / \ : * ? " &lt; &gt; |)'
+          />
+          <textarea
+            id="song-text"
+            spellcheck="false"
+            placeholder="[Verse 1]&#10;First line&#10;Second line&#10;&#10;[Chorus]&#10;..."
+          ></textarea>
+          <div class="song-editor-actions">
+            <span class="muted">Blank line starts a new slide · [Chorus] names a group</span>
+            <button id="cancel-edit" type="button">Cancel</button>
+            <button type="submit">Save</button>
+          </div>
+        </form>
         <ol id="slides" class="slides"></ol>
       </main>
 
