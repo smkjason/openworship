@@ -26,7 +26,7 @@ OpenWorship is an open-source (AGPL-3.0-only) desktop app for presenting song ly
 | Lint        | Oxlint, type-aware, maximally strict (`.oxlintrc.json`)              |
 | Format      | Oxfmt (`.oxfmtrc.json`)                                              |
 | Type-check  | `tsc -b` (no emit; Vite does the building)                           |
-| Packaging   | electron-builder (`electron-builder.yml`, skeleton only)             |
+| Packaging   | electron-builder (`electron-builder.yml`; Release workflow on tags)  |
 
 Prefer tools from the VoidZero ecosystem (Vite, Vitest, Oxlint, Oxfmt, Rolldown) for dev tooling. Keep dependencies minimal and avoid heavy frameworks unless clearly needed.
 
