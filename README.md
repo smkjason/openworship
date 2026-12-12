@@ -42,7 +42,19 @@ That saved a wretch like me!
 
 A blank line starts a new slide. A `[Label]` line names the slides that follow it until the next label.
 
-## Getting started
+## Installing
+
+Download the installer for your computer from [Releases](https://github.com/smkjason/OpenWorship/releases): `.dmg` for macOS (Apple silicon `arm64` or Intel `x64`), `.exe` for Windows, or `.AppImage` for Linux.
+
+The installers aren't code-signed yet, so the first launch needs one extra step:
+
+- **macOS:** right-click the app and choose **Open**. If macOS says the app is damaged, run `xattr -cr /Applications/OpenWorship.app` in Terminal.
+- **Windows:** on the SmartScreen prompt, click **More info**, then **Run anyway**.
+- **Linux:** make the AppImage executable (`chmod +x`), then run it.
+
+Maintainers publish a release by pushing a version tag (for example `git tag v0.2.0 && git push origin v0.2.0`). The Release workflow then builds all three installers and attaches them to a GitHub release.
+
+## Getting started (development)
 
 Requires [Node.js](https://nodejs.org/) 22 or newer.
 
@@ -66,7 +78,7 @@ The Electron binary downloads on first launch.
 | `npm run typecheck` | `tsc` type-check only                                       |
 | `npm run lint`      | Oxlint with type-aware rules; `lint:fix` applies safe fixes |
 | `npm run format`    | Format with Oxfmt; `format:check` verifies only             |
-| `npm run dist`      | Package installers with electron-builder (`release/`)       |
+| `npm run dist`      | Package installers for the current OS into `release/`       |
 
 ### Tooling
 

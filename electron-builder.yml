@@ -1,6 +1,8 @@
-# Packaging skeleton. Run `npm run dist` to build installers into release/.
+# Run `npm run dist` to build installers for the current OS into release/.
+# The Release workflow (.github/workflows/release.yml) builds all three.
 appId: org.openworship.app
 productName: OpenWorship
+artifactName: ${productName}-${version}-${os}-${arch}.${ext}
 directories:
   output: release
 files:
@@ -8,9 +10,19 @@ files:
   - package.json
 mac:
   category: public.app-category.productivity
-  target: dmg
+  target:
+    - target: dmg
+      arch: [arm64, x64]
+  # No Apple Developer certificate yet: sign ad hoc so the app runs on Apple
+  # silicon. Hardened runtime needs a real identity, so it is off for now.
+  identity: '-'
+  hardenedRuntime: false
 win:
-  target: nsis
+  target:
+    - target: nsis
+      arch: [x64]
 linux:
-  target: AppImage
+  target:
+    - target: AppImage
+      arch: [x64]
   category: Office
