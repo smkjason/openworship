@@ -19,8 +19,10 @@ body {
   transition: opacity 200ms ease;
 }
 
-/* Small identifier so operators can tell outputs apart. */
+/* Output number, shown briefly when the output opens or moves display (see identify). */
 .label {
+  opacity: 0;
+  transition: opacity 400ms ease;
   position: fixed;
   right: 12px;
   bottom: 8px;
@@ -28,4 +30,7 @@ body {
     12px system-ui,
     sans-serif;
   color: rgb(255 255 255 / 25%);
+}
+.label.visible {
+  opacity: 1;
 }
