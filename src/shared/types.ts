@@ -61,6 +61,8 @@ export type Command =
   | { type: 'goto'; presentationId: string; slideIndex: number }
   | { type: 'clear' }
   | { type: 'openOutput' }
+  | { type: 'reloadSongs' }
+  | { type: 'openSongsFolder' }
   | { type: 'placeOutput'; outputId: number; displayId: number | null };
 
 /** API exposed to renderers on `window.openworship` by the preload script. */

@@ -1,0 +1,28 @@
+import type { Command } from '../shared/types';
+
+/** IPC payloads come from a renderer, so validate their shape. */
+export function isCommand(value: unknown): value is Command {
+  if (typeof value !== 'object' || value === null) {
+    return false;
+  }
+  const { type } = value as { type?: unknown };
+  if (type === 'goto') {
+    const { presentationId, slideIndex } = value as {
+      presentationId?: unknown;
+      slideIndex?: unknown;
+    };
+    return typeof presentationId === 'string' && typeof slideIndex === 'number';
+  }
+  if (type === 'placeOutput') {
+    const { outputId, displayId } = value as { outputId?: unknown; displayId?: unknown };
+    return typeof outputId === 'number' && (displayId === null || typeof displayId === 'number');
+  }
+  return (
+    type === 'next' ||
+    type === 'prev' ||
+    type === 'clear' ||
+    type === 'openOutput' ||
+    type === 'reloadSongs' ||
+    type === 'openSongsFolder'
+  );
+}

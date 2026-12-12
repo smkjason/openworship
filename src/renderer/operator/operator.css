@@ -106,6 +106,18 @@ button.icon {
 .library section + section {
   margin-top: 18px;
 }
+.section-header {
+  display: flex;
+  gap: 4px;
+  align-items: baseline;
+}
+.section-header h2 {
+  flex: 1;
+}
+button.small {
+  padding: 1px 6px;
+  font-size: 11px;
+}
 .live-panel {
   border-left: 1px solid var(--border);
   display: flex;

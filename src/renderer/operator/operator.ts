@@ -215,6 +215,12 @@ byId('clear', HTMLButtonElement).addEventListener('click', clearOutputs);
 byId('open-output', HTMLButtonElement).addEventListener('click', () => {
   api.send({ type: 'openOutput' });
 });
+byId('open-songs-folder', HTMLButtonElement).addEventListener('click', () => {
+  api.send({ type: 'openSongsFolder' });
+});
+byId('reload-songs', HTMLButtonElement).addEventListener('click', () => {
+  api.send({ type: 'reloadSongs' });
+});
 
 api.onState(setState);
 setState(await api.getState());

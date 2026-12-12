@@ -13,6 +13,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**
 - Outputs go fullscreen on external displays automatically when they are connected
+- Songs are plain-text files you can edit in any editor (see [Adding songs](#adding-songs))
 - Large, high-contrast, centered text designed for projectors and streams; thumbnails are exact scaled copies of the output
 
 ### Keyboard shortcuts (operator window)
@@ -22,6 +23,21 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 | `→` / `↓` / `Space` / `PgDn` | Next slide     |
 | `←` / `↑` / `PgUp`           | Previous slide |
 | `Esc` / `B`                  | Clear outputs  |
+
+### Adding songs
+
+Songs live in `Documents/OpenWorship/Songs`, one `.txt` file per song; the file name is the title. The folder is created with a few sample hymns on first launch. Click **Folder** in the operator's Songs list to open it, and **Reload** after adding or editing files.
+
+```text
+[Verse 1]
+Amazing grace! How sweet the sound
+That saved a wretch like me!
+
+[Chorus]
+...
+```
+
+A blank line starts a new slide. A `[Label]` line names the slides that follow it until the next label.
 
 ## Getting started
 
