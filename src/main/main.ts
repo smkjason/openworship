@@ -1,10 +1,8 @@
 import path from 'node:path';
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
-import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 import { IPC } from '../shared/types';
 import type {
   Command,
-  DisplayInfo,
   LivePosition,
   Presentation,
   PresentationState,
@@ -12,8 +10,11 @@ import type {
   SongCommand,
 } from '../shared/types';
 import { sampleLibrary } from './sample-library';
-import { hardenSecurity } from './security';
+import { createWindow, hardenSecurity, isTrustedSender } from './security';
 import { isCommand } from './commands';
+import { displays, windowedBounds } from './displays';
+import { loadSession, saveSession } from './session';
+import type { SavedSession } from './session';
 import { loadSongLibrary, runSongCommand } from './song-files';
 
 /** Output windows opened at startup (e.g. projector + stream). */
@@ -22,7 +23,6 @@ const DEFAULT_OUTPUT_COUNT = 2;
 /** Set by scripts/dev.mjs; when present, pages load from the Vite dev server. */
 const devServerUrl = process.env['VITE_DEV_SERVER_URL'] ?? '';
 const rendererDir = path.join(__dirname, '..', 'renderer');
-const preload = path.join(__dirname, 'preload.js');
 
 interface Output {
   win: BrowserWindow;
@@ -52,17 +52,6 @@ function program(): ProgramContent | null {
     : { kind: presentation.kind, text: slide.text };
 }
 
-function displays(): DisplayInfo[] {
-  const primaryId = screen.getPrimaryDisplay().id;
-  return screen.getAllDisplays().map((display, index) => ({
-    id: display.id,
-    label: display.label || `Display ${index + 1}`,
-    width: display.size.width,
-    height: display.size.height,
-    primary: display.id === primaryId,
-  }));
-}
-
 function snapshot(): PresentationState {
   return {
     library,
@@ -78,20 +67,6 @@ function broadcast(): void {
   for (const win of BrowserWindow.getAllWindows()) {
     win.webContents.send(IPC.state, current);
   }
-}
-
-function createWindow(options: Electron.BrowserWindowConstructorOptions): BrowserWindow {
-  return new BrowserWindow({
-    ...options,
-    webPreferences: {
-      preload,
-      contextIsolation: true,
-      sandbox: true,
-      nodeIntegration: false,
-      webSecurity: true,
-      webviewTag: false,
-    },
-  });
 }
 
 /** Loads a renderer page from the dev server or from the built files. */
@@ -125,12 +100,6 @@ function createOperatorWindow(): void {
   win.on('closed', () => {
     app.quit();
   });
-}
-
-/** Where an output sits on the primary display when it is a regular window. */
-function windowedBounds(n: number): Electron.Rectangle {
-  const { workArea } = screen.getPrimaryDisplay();
-  return { width: 960, height: 540, x: workArea.x + 40 * n, y: workArea.y + 40 * n };
 }
 
 /** Moves an output to fill a display, or back to a regular window (null). */
@@ -208,6 +177,17 @@ async function reloadSongs(command?: SongCommand): Promise<void> {
   broadcast();
 }
 
+/** Saves the live slide and output placements, for restoreSession after a crash. */
+function remember(): void {
+  void saveSession({ live, outputs: snapshot().outputs });
+}
+
+/** Places an output where the operator chose and remembers the choice. */
+function chooseOutputDisplay(outputId: number, displayId: number | null): void {
+  placeOutput(outputId, displayId);
+  remember();
+}
+
 function goto(presentationId: string, slideIndex: number): void {
   const presentation = library.find((p) => p.id === presentationId);
   if (!presentation || !Number.isInteger(slideIndex)) {
@@ -218,6 +198,7 @@ function goto(presentationId: string, slideIndex: number): void {
   }
   live = { presentationId, slideIndex };
   cleared = false;
+  remember();
 }
 
 function handleCommand(command: Command): void {
@@ -253,7 +234,7 @@ function handleCommand(command: Command): void {
       return;
     }
     case 'placeOutput': {
-      placeOutput(command.outputId, command.displayId);
+      chooseOutputDisplay(command.outputId, command.displayId);
       break;
     }
     default: {
@@ -264,31 +245,46 @@ function handleCommand(command: Command): void {
   broadcast();
 }
 
-/** Only accept IPC from our own pages (built files or the dev server). */
-function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
-  const url = event.senderFrame?.url ?? '';
-  return devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file://');
+/**
+ * Picks up where the last run left off: outputs on the same displays and the
+ * same slide selected, but cleared so nothing appears until the operator says.
+ */
+function restoreSession({ live: savedLive, outputs: savedOutputs }: SavedSession): void {
+  for (const { id, displayId } of savedOutputs) {
+    if (outputs.get(id)?.displayId !== displayId) {
+      placeOutput(id, displayId);
+    }
+  }
+  if (savedLive) {
+    goto(savedLive.presentationId, savedLive.slideIndex);
+    cleared = true;
+  }
+  broadcast();
 }
 
 async function start(): Promise<void> {
   await app.whenReady();
   hardenSecurity();
   ipcMain.on(IPC.command, (event, command: unknown) => {
-    if (isTrustedSender(event) && isCommand(command)) {
+    if (isTrustedSender(event, devServerUrl) && isCommand(command)) {
       handleCommand(command);
     }
   });
-  ipcMain.handle(IPC.getState, (event) => (isTrustedSender(event) ? snapshot() : null));
+  ipcMain.handle(IPC.getState, (event) =>
+    isTrustedSender(event, devServerUrl) ? snapshot() : null,
+  );
 
   screen.on('display-added', handleDisplaysChanged);
   screen.on('display-removed', handleDisplaysChanged);
   screen.on('display-metrics-changed', handleDisplaysChanged);
 
+  const saved = await loadSession();
   await reloadSongs();
   createOperatorWindow();
-  for (let i = 0; i < DEFAULT_OUTPUT_COUNT; i += 1) {
+  for (let i = 0; i < Math.max(DEFAULT_OUTPUT_COUNT, saved.outputs.length); i += 1) {
     createOutputWindow();
   }
+  restoreSession(saved);
 }
 
 app.enableSandbox();

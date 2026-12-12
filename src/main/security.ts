@@ -1,4 +1,8 @@
-import { app, session } from 'electron';
+import path from 'node:path';
+import { app, BrowserWindow, session } from 'electron';
+import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
+
+const preload = path.join(__dirname, 'preload.js');
 
 /** Electron security checklist: https://www.electronjs.org/docs/latest/tutorial/security */
 export function hardenSecurity(): void {
@@ -18,4 +22,28 @@ export function hardenSecurity(): void {
       event.preventDefault();
     });
   });
+}
+
+/** Creates a window with the hardened web preferences every page must use. */
+export function createWindow(options: Electron.BrowserWindowConstructorOptions): BrowserWindow {
+  return new BrowserWindow({
+    ...options,
+    webPreferences: {
+      preload,
+      contextIsolation: true,
+      sandbox: true,
+      nodeIntegration: false,
+      webSecurity: true,
+      webviewTag: false,
+    },
+  });
+}
+
+/** Only accept IPC from our own pages (built files or the dev server). */
+export function isTrustedSender(
+  event: IpcMainEvent | IpcMainInvokeEvent,
+  devServerUrl: string,
+): boolean {
+  const url = event.senderFrame?.url ?? '';
+  return devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file://');
 }
