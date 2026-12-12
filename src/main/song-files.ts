@@ -1,71 +1,30 @@
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app, dialog, shell } from 'electron';
+import { formatSong, parseSong, SONG_EXTENSION } from '../shared/song-format';
+import type { Presentation, SongCommand } from '../shared/types';
 import { sampleLibrary } from './sample-library';
-import type { Presentation, Slide } from '../shared/types';
 
-/*
- * Songs are plain-text files, one per song, so they can be written in any
- * editor and backed up or shared like any other file:
- *
- *   Amazing Grace.txt      (the file name is the title)
- *   ----------------------
- *   [Verse 1]
- *   Amazing grace! How sweet the sound
- *   That saved a wretch like me!
- *
- *   [Chorus]
- *   ...
- *
- * A blank line starts a new slide. A "[Label]" line names the slides that
- * follow it until the next label.
- */
+/** Characters that are not allowed in a song title, since it becomes a file name. */
+const INVALID_TITLE = /[/\\:*?"<>|]|^\./u;
+const ID_PREFIX = 'song:';
 
-const SONG_EXTENSION = '.txt';
-const LABEL_LINE = /^\[(?<label>.+)\]$/u;
-const DEFAULT_LABEL = 'Slide';
-
-/** Splits a song file's text into slides. */
-export function parseSong(text: string): Slide[] {
-  const slides: Slide[] = [];
-  let label = DEFAULT_LABEL;
-  let lines: string[] = [];
-  const flush = (): void => {
-    if (lines.length > 0) {
-      slides.push({ label, text: lines.join('\n') });
-      lines = [];
-    }
-  };
-  for (const rawLine of text.replaceAll('\r\n', '\n').split('\n')) {
-    const line = rawLine.trim();
-    const match = LABEL_LINE.exec(line);
-    if (match?.groups?.['label'] !== undefined) {
-      flush();
-      label = match.groups['label'].trim();
-    } else if (line === '') {
-      flush();
-    } else {
-      lines.push(line);
-    }
-  }
-  flush();
-  return slides;
+/** Folder holding the operator's song files (see shared/song-format.ts). */
+export function songsFolder(): string {
+  return path.join(app.getPath('documents'), 'OpenWorship', 'Songs');
 }
 
-/** Turns slides back into song file text (the inverse of parseSong). */
-export function formatSong(slides: Slide[]): string {
-  return `${slides.map((slide) => `[${slide.label}]\n${slide.text}`).join('\n\n')}\n`;
+function isSongFile(name: string): boolean {
+  return path.extname(name).toLowerCase() === SONG_EXTENSION;
 }
 
 /** Reads every song file in the folder, sorted by title. Empty files are skipped. */
 export async function loadSongs(folder: string): Promise<Presentation[]> {
   const entries = await readdir(folder);
-  const names = entries
-    .filter((name) => path.extname(name).toLowerCase() === SONG_EXTENSION)
-    .toSorted((a, b) => a.localeCompare(b));
+  const names = entries.filter((name) => isSongFile(name)).toSorted((a, b) => a.localeCompare(b));
   const songs = await Promise.all(
     names.map(async (name): Promise<Presentation> => ({
-      id: `song:${name}`,
+      id: `${ID_PREFIX}${name}`,
       title: path.basename(name, path.extname(name)),
       kind: 'song',
       slides: parseSong(await readFile(path.join(folder, name), 'utf8')),
@@ -87,14 +46,64 @@ export async function ensureSongsFolder(folder: string, seed: Presentation[]): P
   );
 }
 
-/** Folder holding the operator's song files. */
-export function songsFolder(): string {
-  return path.join(app.getPath('documents'), 'OpenWorship', 'Songs');
+/** File name of an existing song from its id, or null if the id is not a song file. */
+function fileNameFromId(id: string | null): string | null {
+  const name = id?.startsWith(ID_PREFIX) === true ? id.slice(ID_PREFIX.length) : '';
+  return name !== '' && path.basename(name) === name && isSongFile(name) ? name : null;
 }
 
-/** Opens the songs folder in the system file manager. */
-export async function openSongsFolder(): Promise<void> {
-  await shell.openPath(songsFolder());
+/**
+ * Writes a song to `<title>.ows`. When the title of an existing song changed,
+ * the old file is removed; a new title may not overwrite another song.
+ */
+async function saveSong(previousId: string | null, rawTitle: string, text: string): Promise<void> {
+  const title = rawTitle.trim();
+  if (title === '' || INVALID_TITLE.test(title)) {
+    throw new Error(
+      String.raw`Song titles cannot be empty, start with "." or contain / \ : * ? " < > |`,
+    );
+  }
+  const slides = parseSong(text);
+  if (slides.length === 0) {
+    throw new Error('A song needs at least one line of text.');
+  }
+  const folder = songsFolder();
+  const name = `${title}${SONG_EXTENSION}`;
+  const previousName = fileNameFromId(previousId);
+  // Compare case-insensitively: on macOS and Windows "grace" and "Grace" are one file.
+  const sameFile = previousName?.toLowerCase() === name.toLowerCase();
+  try {
+    await writeFile(path.join(folder, name), formatSong(slides), { flag: sameFile ? 'w' : 'wx' });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'EEXIST') {
+      throw new Error(`A song named "${title}" already exists.`, { cause: error });
+    }
+    throw error;
+  }
+  if (previousName !== null && !sameFile) {
+    await rm(path.join(folder, previousName), { force: true });
+  }
+}
+
+function showError(message: string, error: unknown): void {
+  void dialog.showMessageBox({
+    type: 'error',
+    message,
+    detail: error instanceof Error ? error.message : String(error),
+  });
+}
+
+/** Runs a song command from the operator. Errors are shown to the operator. */
+export async function runSongCommand(command: SongCommand): Promise<void> {
+  try {
+    if (command.type === 'openSongsFolder') {
+      await shell.openPath(songsFolder());
+    } else if (command.type === 'saveSong') {
+      await saveSong(command.previousId, command.title, command.text);
+    }
+  } catch (error) {
+    showError('Could not save the song', error);
+  }
 }
 
 /**
@@ -110,11 +119,7 @@ export async function loadSongLibrary(): Promise<Presentation[] | null> {
     );
     return await loadSongs(folder);
   } catch (error) {
-    void dialog.showMessageBox({
-      type: 'error',
-      message: `Could not load songs from ${folder}`,
-      detail: String(error),
-    });
+    showError(`Could not load songs from ${folder}`, error);
     return null;
   }
 }

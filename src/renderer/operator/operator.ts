@@ -6,12 +6,14 @@ import type {
 } from '../../shared/types';
 import { byId } from '../shared/dom';
 import { groupColor, renderSlide } from '../shared/slide';
+import { draftSong, initSongEditor, isEditing, openSongEditor } from './song-editor';
 
 const api = globalThis.openworship;
 
 const songsList = byId('songs', HTMLUListElement);
 const scriptureList = byId('scripture', HTMLUListElement);
 const title = byId('title', HTMLHeadingElement);
+const editSongButton = byId('edit-song', HTMLButtonElement);
 const slidesList = byId('slides', HTMLOListElement);
 const liveRender = byId('live-render', HTMLDivElement);
 const liveLabel = byId('live-label', HTMLDivElement);
@@ -21,6 +23,8 @@ const outputList = byId('output-list', HTMLUListElement);
 let current: PresentationState | null = null;
 /** Presentation shown in the slide grid (may differ from the live one). */
 let selectedId: string | null = null;
+/** Title of a song just saved, to select once the reloaded library arrives. */
+let savedTitle: string | null = null;
 
 function goNext(): void {
   // Nothing live yet: start the selected presentation.
@@ -88,8 +92,10 @@ function slideTile(
 }
 
 function renderSlides(state: PresentationState): void {
-  const presentation = state.library.find((item) => item.id === selectedId);
+  // While editing, the grid previews the draft song.
+  const presentation = draftSong() ?? state.library.find((item) => item.id === selectedId);
   title.textContent = presentation?.title ?? '';
+  editSongButton.hidden = isEditing() || presentation?.kind !== 'song';
   if (presentation === undefined) {
     slidesList.replaceChildren();
     return;
@@ -177,6 +183,11 @@ function renderAll(): void {
 function setState(state: PresentationState): void {
   const previousLiveId = current?.live?.presentationId;
   current = state;
+  const saved = state.library.find((item) => item.kind === 'song' && item.title === savedTitle);
+  if (saved !== undefined) {
+    selectedId = saved.id;
+    savedTitle = null;
+  }
   // Follow the live presentation when it changes.
   if (
     selectedId === null ||
@@ -200,9 +211,18 @@ const KEY_ACTIONS: Readonly<Record<string, () => void>> = {
   B: clearOutputs,
 };
 
+/** Keys typed into a text field or menu are not presenter shortcuts. */
+function isTyping(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLInputElement ||
+    target instanceof HTMLTextAreaElement ||
+    target instanceof HTMLSelectElement
+  );
+}
+
 document.addEventListener('keydown', (event) => {
   const action = KEY_ACTIONS[event.key];
-  if (event.repeat || action === undefined) {
+  if (event.repeat || action === undefined || isTyping(event.target)) {
     return;
   }
   event.preventDefault();
@@ -220,6 +240,26 @@ byId('open-songs-folder', HTMLButtonElement).addEventListener('click', () => {
 });
 byId('reload-songs', HTMLButtonElement).addEventListener('click', () => {
   api.send({ type: 'reloadSongs' });
+});
+byId('new-song', HTMLButtonElement).addEventListener('click', () => {
+  openSongEditor(null);
+});
+editSongButton.addEventListener('click', () => {
+  openSongEditor(current?.library.find((item) => item.id === selectedId) ?? null);
+});
+initSongEditor({
+  save: (previousId, songTitle, text) => {
+    savedTitle = songTitle;
+    api.send({ type: 'saveSong', previousId, title: songTitle, text });
+  },
+  titleTaken: (previousId, songTitle) =>
+    current?.library.some(
+      (item) =>
+        item.kind === 'song' &&
+        item.id !== previousId &&
+        item.title.toLowerCase() === songTitle.toLowerCase(),
+    ) ?? false,
+  changed: renderAll,
 });
 
 api.onState(setState);

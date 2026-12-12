@@ -55,14 +55,20 @@ export interface PresentationState {
   displays: DisplayInfo[];
 }
 
+/** Commands that read or write the songs folder. */
+export type SongCommand =
+  | { type: 'reloadSongs' }
+  | { type: 'openSongsFolder' }
+  /** Creates a song (previousId null) or replaces an existing one. */
+  | { type: 'saveSong'; previousId: string | null; title: string; text: string };
+
 export type Command =
+  | SongCommand
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'goto'; presentationId: string; slideIndex: number }
   | { type: 'clear' }
   | { type: 'openOutput' }
-  | { type: 'reloadSongs' }
-  | { type: 'openSongsFolder' }
   | { type: 'placeOutput'; outputId: number; displayId: number | null };
 
 /** API exposed to renderers on `window.openworship` by the preload script. */

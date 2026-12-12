@@ -13,7 +13,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**
 - Outputs go fullscreen on external displays automatically when they are connected
-- Songs are plain-text files you can edit in any editor (see [Adding songs](#adding-songs))
+- Song editor: type or paste a whole song, with live slide previews as you go (see [Adding songs](#adding-songs))
 - Large, high-contrast, centered text designed for projectors and streams; thumbnails are exact scaled copies of the output
 
 ### Keyboard shortcuts (operator window)
@@ -26,7 +26,9 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 
 ### Adding songs
 
-Songs live in `Documents/OpenWorship/Songs`, one `.txt` file per song; the file name is the title. The folder is created with a few sample hymns on first launch. Click **Folder** in the operator's Songs list to open it, and **Reload** after adding or editing files.
+Click **New** in the operator's Songs list, or **Edit** above a song's slides, and type or paste the lyrics. The slide grid previews the slides as you type. Click **Save** when you're done.
+
+Songs are saved in `Documents/OpenWorship/Songs` as `.ows` files, one per song, with the song title as the file name. An `.ows` file is plain UTF-8 text in the format below, so a hymn is usually under 1 KB, and you can also write songs in any text editor. **Folder** opens the songs folder. Click **Reload** after changing files outside the app. On first launch the folder is created with a few sample hymns.
 
 ```text
 [Verse 1]

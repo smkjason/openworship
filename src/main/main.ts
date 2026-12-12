@@ -9,11 +9,12 @@ import type {
   Presentation,
   PresentationState,
   ProgramContent,
+  SongCommand,
 } from '../shared/types';
 import { sampleLibrary } from './sample-library';
 import { hardenSecurity } from './security';
 import { isCommand } from './commands';
-import { loadSongLibrary, openSongsFolder } from './song-files';
+import { loadSongLibrary, runSongCommand } from './song-files';
 
 /** Output windows opened at startup (e.g. projector + stream). */
 const DEFAULT_OUTPUT_COUNT = 2;
@@ -195,17 +196,16 @@ function createOutputWindow(): void {
   broadcast();
 }
 
-/** Reloads songs from the songs folder, keeping the current library on failure. */
-async function reloadSongs(): Promise<void> {
+/** Runs a song command, if any, then reloads songs (keeping the library on failure). */
+async function reloadSongs(command?: SongCommand): Promise<void> {
+  if (command) {
+    await runSongCommand(command);
+  }
   const songs = await loadSongLibrary();
   if (songs) {
     library = [...songs, ...sampleLibrary.filter((p) => p.kind === 'scripture')];
   }
   broadcast();
-}
-
-function handleSongsCommand(type: 'reloadSongs' | 'openSongsFolder'): void {
-  void (type === 'reloadSongs' ? reloadSongs() : openSongsFolder());
 }
 
 function goto(presentationId: string, slideIndex: number): void {
@@ -247,8 +247,9 @@ function handleCommand(command: Command): void {
       return;
     }
     case 'reloadSongs':
-    case 'openSongsFolder': {
-      handleSongsCommand(command.type);
+    case 'openSongsFolder':
+    case 'saveSong': {
+      void reloadSongs(command);
       return;
     }
     case 'placeOutput': {
