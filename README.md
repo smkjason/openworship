@@ -13,6 +13,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**
 - Outputs go fullscreen on external displays automatically when they are connected
+- After a crash or restart, outputs return to the same displays with the last song and slide selected (cleared, so nothing shows until you click the slide)
 - Song editor: type or paste a whole song, with live slide previews as you go (see [Adding songs](#adding-songs))
 - Large, high-contrast, centered text designed for projectors and streams; thumbnails are exact scaled copies of the output
 
