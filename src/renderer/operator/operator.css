@@ -294,6 +294,13 @@ button.small {
   align-items: center;
   gap: 8px;
 }
+.transition-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.transition-setting select,
 .output-list select {
   flex: 1;
   min-width: 0;

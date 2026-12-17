@@ -1,4 +1,4 @@
-import type { PresentationState } from '../../shared/types';
+import type { PresentationState, ProgramContent, Transition } from '../../shared/types';
 import { byId } from '../shared/dom';
 import { renderSlide } from '../shared/slide';
 
@@ -26,8 +26,39 @@ function identify(): void {
   }, LABEL_MS);
 }
 
+/** Content currently on screen, to skip re-rendering for unrelated state changes. */
+let shown = '';
+
+/**
+ * Puts new content on the output. Each slide is its own layer; with a fade
+ * the new layer fades in over the old one, which is removed once covered.
+ */
+function show(content: ProgramContent | null, transition: Transition): void {
+  const key = JSON.stringify(content);
+  if (key === shown) {
+    return;
+  }
+  shown = key;
+  const layer = document.createElement('div');
+  layer.className = 'slide-render layer';
+  renderSlide(layer, content);
+  const previous = [...stage.children];
+  const removePrevious = (): void => {
+    for (const old of previous) {
+      old.remove();
+    }
+  };
+  stage.append(layer);
+  if (transition === 'cut' || previous.length === 0) {
+    removePrevious();
+    return;
+  }
+  layer.classList.add('fade-in');
+  layer.addEventListener('animationend', removePrevious, { once: true });
+}
+
 function render(state: PresentationState): void {
-  renderSlide(stage, state.program);
+  show(state.program, state.transition);
   const output = state.outputs.find((o) => String(o.id) === outputNumber);
   const display = String(output?.displayId);
   if (display !== shownForDisplay) {

@@ -10,6 +10,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 
 ## Features (v0.1)
 
+- Slides crossfade on the outputs, or cut instantly (choose under **Transition** in the Live panel)
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**
 - Outputs go fullscreen on external displays automatically when they are connected

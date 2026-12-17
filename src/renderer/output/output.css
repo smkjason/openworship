@@ -14,9 +14,21 @@ body {
   height: 100%;
 }
 
-#stage .slide-text,
-#stage .slide-caption {
-  transition: opacity 200ms ease;
+/* Slides stack as layers; a new one fades in over the last (see show in output.ts). */
+#stage {
+  position: relative;
+}
+#stage .layer {
+  position: absolute;
+  inset: 0;
+}
+#stage .fade-in {
+  animation: fade-in 300ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* Output number, shown briefly when the output opens or moves display (see identify). */

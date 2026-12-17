@@ -19,6 +19,7 @@ const liveRender = byId('live-render', HTMLDivElement);
 const liveLabel = byId('live-label', HTMLDivElement);
 const outputs = byId('outputs', HTMLSpanElement);
 const outputList = byId('output-list', HTMLUListElement);
+const transitionSelect = byId('transition', HTMLSelectElement);
 
 let current: PresentationState | null = null;
 /** Presentation shown in the slide grid (may differ from the live one). */
@@ -122,6 +123,7 @@ function liveDescription(state: PresentationState): string {
 function renderLive(state: PresentationState): void {
   renderSlide(liveRender, state.program);
   liveLabel.textContent = liveDescription(state);
+  transitionSelect.value = state.transition;
   outputs.textContent = `${state.outputs.length} output${state.outputs.length === 1 ? '' : 's'}`;
 }
 
@@ -240,6 +242,12 @@ byId('open-songs-folder', HTMLButtonElement).addEventListener('click', () => {
 });
 byId('reload-songs', HTMLButtonElement).addEventListener('click', () => {
   api.send({ type: 'reloadSongs' });
+});
+transitionSelect.addEventListener('change', () => {
+  api.send({
+    type: 'setTransition',
+    transition: transitionSelect.value === 'cut' ? 'cut' : 'fade',
+  });
 });
 byId('new-song', HTMLButtonElement).addEventListener('click', () => {
   openSongEditor(null);

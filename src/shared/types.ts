@@ -45,11 +45,15 @@ export interface OutputInfo {
   displayId: number | null;
 }
 
+/** How the outputs change from one slide to the next. */
+export type Transition = 'cut' | 'fade';
+
 export interface PresentationState {
   library: Presentation[];
   live: LivePosition | null;
   /** Content on the outputs, or null when cleared. */
   program: ProgramContent | null;
+  transition: Transition;
   /** Output windows currently open. */
   outputs: OutputInfo[];
   displays: DisplayInfo[];
@@ -68,6 +72,7 @@ export type Command =
   | { type: 'prev' }
   | { type: 'goto'; presentationId: string; slideIndex: number }
   | { type: 'clear' }
+  | { type: 'setTransition'; transition: Transition }
   | { type: 'openOutput' }
   | { type: 'placeOutput'; outputId: number; displayId: number | null };
 
