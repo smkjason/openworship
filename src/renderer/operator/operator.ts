@@ -1,3 +1,4 @@
+import { parseDuration } from '../../shared/countdown';
 import type { Presentation, PresentationState, ProgramContent } from '../../shared/types';
 import { byId } from '../shared/dom';
 import { groupColor, renderSlide } from '../shared/slide';
@@ -106,6 +107,9 @@ function renderSlides(state: PresentationState): void {
 }
 
 function liveDescription(state: PresentationState): string {
+  if (state.program?.kind === 'countdown') {
+    return 'Countdown · Esc or a slide ends it';
+  }
   if (state.live === null) {
     return 'Nothing live';
   }
@@ -218,6 +222,20 @@ byId('open-songs-folder', HTMLButtonElement).addEventListener('click', () => {
 });
 byId('reload-songs', HTMLButtonElement).addEventListener('click', () => {
   api.send({ type: 'reloadSongs' });
+});
+const countdownTime = byId('countdown-time', HTMLInputElement);
+byId('countdown', HTMLFormElement).addEventListener('submit', (event) => {
+  event.preventDefault();
+  const seconds = parseDuration(countdownTime.value);
+  countdownTime.setCustomValidity(seconds === null ? 'Enter minutes, e.g. 5 or 4:30' : '');
+  if (seconds === null) {
+    countdownTime.reportValidity();
+  } else {
+    api.send({ type: 'startCountdown', seconds });
+  }
+});
+countdownTime.addEventListener('input', () => {
+  countdownTime.setCustomValidity('');
 });
 const scriptureQuery = byId('scripture-query', HTMLInputElement);
 byId('scripture-lookup', HTMLFormElement).addEventListener('submit', (event) => {

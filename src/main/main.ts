@@ -38,13 +38,18 @@ let songs: Presentation[] = [];
 let library: Presentation[] = [];
 let live: LivePosition | null = null;
 let cleared = false;
+/** When the running countdown ends, or null when slides are showing. */
+let countdownEndsAt: number | null = null;
 let transition: Transition = 'fade';
 
 function snapshot(): PresentationState {
   return {
     library,
     live,
-    program: program(library, live, cleared),
+    program:
+      countdownEndsAt !== null && !cleared
+        ? { kind: 'countdown', text: '', endsAt: countdownEndsAt }
+        : program(library, live, cleared),
     next: nextSlide(library, live),
     transition,
     outputs: outputInfos(),
@@ -120,6 +125,7 @@ function goto(presentationId: string, slideIndex: number): void {
   }
   live = { presentationId, slideIndex };
   cleared = false;
+  countdownEndsAt = null;
   remember();
 }
 
@@ -128,6 +134,12 @@ function step(delta: number): void {
   if (live) {
     goto(live.presentationId, live.slideIndex + delta);
   }
+}
+
+/** Clears the outputs, or replaces the slide on them with a countdown. */
+function clearOrCountDown(command: Extract<Command, { type: 'clear' | 'startCountdown' }>): void {
+  cleared = command.type === 'clear';
+  countdownEndsAt = command.type === 'clear' ? null : Date.now() + command.seconds * 1000;
 }
 
 function setTransition(next: Transition): void {
@@ -161,8 +173,9 @@ function handleCommand(command: Command): void {
       goto(command.presentationId, command.slideIndex);
       break;
     }
-    case 'clear': {
-      cleared = true;
+    case 'clear':
+    case 'startCountdown': {
+      clearOrCountDown(command);
       break;
     }
     case 'setTransition': {

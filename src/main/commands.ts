@@ -10,6 +10,8 @@ const VALIDATORS: Readonly<Record<string, (fields: Fields) => boolean>> = {
     isString(presentationId) && typeof slideIndex === 'number',
   placeOutput: ({ outputId, displayId }) =>
     typeof outputId === 'number' && (displayId === null || typeof displayId === 'number'),
+  startCountdown: ({ seconds }) =>
+    Number.isInteger(seconds) && Number(seconds) > 0 && Number(seconds) <= 24 * 3600,
   setOutputView: ({ outputId, view }) =>
     typeof outputId === 'number' && (view === 'audience' || view === 'stage'),
   lookupScripture: ({ query }) => isString(query) && query.length <= 100,
