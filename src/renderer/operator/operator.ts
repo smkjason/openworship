@@ -190,9 +190,10 @@ function setState(state: PresentationState): void {
     selectedId = saved.id;
     savedTitle = null;
   }
-  // Follow the live presentation when it changes.
+  // Follow the live presentation when it changes, or pick one if the selected
+  // presentation is gone (e.g. its song was deleted).
   if (
-    selectedId === null ||
+    !state.library.some((item) => item.id === selectedId) ||
     (state.live !== null && state.live.presentationId !== previousLiveId)
   ) {
     selectedId = state.live?.presentationId ?? state.library[0]?.id ?? null;
@@ -259,6 +260,9 @@ initSongEditor({
   save: (previousId, songTitle, text) => {
     savedTitle = songTitle;
     api.send({ type: 'saveSong', previousId, title: songTitle, text });
+  },
+  remove: (id) => {
+    api.send({ type: 'deleteSong', id });
   },
   titleTaken: (previousId, songTitle) =>
     current?.library.some(

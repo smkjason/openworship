@@ -17,6 +17,9 @@ export function isCommand(value: unknown): value is Command {
     const { outputId, displayId } = value as { outputId?: unknown; displayId?: unknown };
     return typeof outputId === 'number' && (displayId === null || typeof displayId === 'number');
   }
+  if (type === 'deleteSong') {
+    return typeof (value as { id?: unknown }).id === 'string';
+  }
   if (type === 'setTransition') {
     const { transition } = value as { transition?: unknown };
     return transition === 'cut' || transition === 'fade';

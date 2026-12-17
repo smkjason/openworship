@@ -11,6 +11,7 @@ import { byId } from '../shared/dom';
 const form = byId('song-editor', HTMLFormElement);
 const titleInput = byId('song-title', HTMLInputElement);
 const textInput = byId('song-text', HTMLTextAreaElement);
+const deleteButton = byId('delete-song', HTMLButtonElement);
 
 /** Id of the song being edited, or null for a new song. */
 let previousId: string | null = null;
@@ -40,6 +41,7 @@ export function openSongEditor(song: Presentation | null): void {
   previousId = song?.id ?? null;
   titleInput.value = song?.title ?? '';
   textInput.value = song === null ? '' : formatSong(song.slides);
+  deleteButton.hidden = song === null;
   form.hidden = false;
   (song === null ? titleInput : textInput).focus();
   onChange();
@@ -54,13 +56,15 @@ function close(): void {
 export interface SongEditorHooks {
   /** Saves the edited song (previousId null for a new song). */
   save: (previousId: string | null, title: string, text: string) => void;
+  /** Deletes an existing song (main asks the operator to confirm). */
+  remove: (id: string) => void;
   /** Whether another song (not previousId) already has this title. */
   titleTaken: (previousId: string | null, title: string) => boolean;
   /** Called whenever the draft or the editor's visibility changes. */
   changed: () => void;
 }
 
-export function initSongEditor({ save, titleTaken, changed }: SongEditorHooks): void {
+export function initSongEditor({ save, remove, titleTaken, changed }: SongEditorHooks): void {
   onChange = changed;
   titleInput.addEventListener('input', () => {
     titleInput.setCustomValidity('');
@@ -68,6 +72,12 @@ export function initSongEditor({ save, titleTaken, changed }: SongEditorHooks): 
   });
   textInput.addEventListener('input', changed);
   byId('cancel-edit', HTMLButtonElement).addEventListener('click', close);
+  deleteButton.addEventListener('click', () => {
+    if (previousId !== null) {
+      remove(previousId);
+      close();
+    }
+  });
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     const title = titleInput.value.trim();

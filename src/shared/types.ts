@@ -64,7 +64,9 @@ export type SongCommand =
   | { type: 'reloadSongs' }
   | { type: 'openSongsFolder' }
   /** Creates a song (previousId null) or replaces an existing one. */
-  | { type: 'saveSong'; previousId: string | null; title: string; text: string };
+  | { type: 'saveSong'; previousId: string | null; title: string; text: string }
+  /** Moves a song file to the system trash, after the operator confirms. */
+  | { type: 'deleteSong'; id: string };
 
 export type Command =
   | SongCommand
