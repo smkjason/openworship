@@ -21,6 +21,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 - Outputs go fullscreen on external displays automatically when they are connected
 - After a crash or restart, outputs return to the same displays with the last song and slide selected (cleared, so nothing shows until you click the slide)
 - Song editor: type or paste a whole song, with live slide previews as you go (see [Adding songs](#adding-songs))
+- Song search: filter the song list by words from the title or lyrics as you type (Esc clears)
 - Large, high-contrast, centered text designed for projectors and streams; thumbnails are exact scaled copies of the output
 
 ### Keyboard shortcuts (operator window)

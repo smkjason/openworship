@@ -5,6 +5,7 @@ import { groupColor, renderSlide } from '../shared/slide';
 import { renderBackgrounds, renderOutputs } from './outputs-panel';
 import { addToSetlistButton, renderSetlist } from './setlist-panel';
 import { draftSong, initSongEditor, isEditing, openSongEditor } from './song-editor';
+import { initSongSearch, matchesSongSearch } from './song-search';
 
 const api = globalThis.openworship;
 
@@ -152,7 +153,9 @@ function renderAll(): void {
     return item;
   };
   const ofKind = (kind: Presentation['kind']): HTMLLIElement[] =>
-    state.library.filter((item) => item.kind === kind).map((item) => libraryItem(item));
+    state.library
+      .filter((item) => item.kind === kind && (kind !== 'song' || matchesSongSearch(item)))
+      .map((item) => libraryItem(item));
 
   renderSetlist({
     list: setlistList,
@@ -274,6 +277,7 @@ byId('new-song', HTMLButtonElement).addEventListener('click', () => {
 editSongButton.addEventListener('click', () => {
   openSongEditor(current?.library.find((item) => item.id === selectedId) ?? null);
 });
+initSongSearch(renderAll);
 initSongEditor({
   save: (previousId, songTitle, text) => {
     savedTitle = songTitle;
