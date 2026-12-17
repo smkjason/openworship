@@ -106,7 +106,8 @@ button.icon {
 .library section + section {
   margin-top: 18px;
 }
-.scripture-lookup input {
+.scripture-lookup input,
+.library-search {
   box-sizing: border-box;
   width: 100%;
   margin-bottom: 6px;
