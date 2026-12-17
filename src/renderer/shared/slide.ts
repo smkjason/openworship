@@ -1,16 +1,36 @@
+import { formatRemaining } from '../../shared/countdown';
 import type { PresentationKind, ProgramContent } from '../../shared/types';
+
+/** Timers that keep each element's countdown ticking, cleared when it is re-rendered. */
+const countdownTimers = new WeakMap<HTMLElement, ReturnType<typeof setInterval>>();
+
+function renderCountdown(target: HTMLElement, endsAt: number): void {
+  const time = document.createElement('div');
+  time.className = 'slide-countdown';
+  const tick = (): void => {
+    time.textContent = formatRemaining(endsAt, Date.now());
+  };
+  tick();
+  target.replaceChildren(time);
+  countdownTimers.set(target, setInterval(tick, 250));
+}
 
 /**
  * Renders slide content into a `.slide-render` element. Used by the output
  * window and by the operator's thumbnails so both always look the same.
  */
 export function renderSlide(target: HTMLElement, content: ProgramContent | null): void {
+  clearInterval(countdownTimers.get(target));
   target.classList.toggle('empty', content === null);
   if (content === null) {
     target.replaceChildren();
     return;
   }
   target.dataset['kind'] = content.kind;
+  if (content.endsAt !== undefined) {
+    renderCountdown(target, content.endsAt);
+    return;
+  }
 
   const text = document.createElement('div');
   text.className = 'slide-text';

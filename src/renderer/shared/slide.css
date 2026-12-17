@@ -45,3 +45,10 @@
   font-weight: 500;
   color: #ffd75e;
 }
+
+.slide-countdown {
+  font-size: 30cqh;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}

@@ -12,6 +12,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 
 - Offline Bible lookup (KJV): type a reference such as `John 3:16-18`, `Ps 23` or `1 Cor 13:4-7` in the Scripture box and press Enter, and each verse becomes its own slide
 - Stage monitor: switch any output from **Audience** to **Stage** to show the worship team the current slide, the next slide and a clock, even while the audience screens are cleared
+- Countdown timer: type a time such as `5`, `4:30` or `90s` under **Countdown** and click **Start** to show it full-screen; Esc or any slide ends it
 - Slides crossfade on the outputs, or cut instantly (choose under **Transition** in the Live panel)
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**

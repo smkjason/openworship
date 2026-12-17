@@ -23,10 +23,13 @@ export interface LivePosition {
 
 /** What the outputs should render right now. */
 export interface ProgramContent {
-  kind: PresentationKind;
+  /** "countdown" shows a timer counting down to endsAt instead of text. */
+  kind: PresentationKind | 'countdown';
   text: string;
   /** Shown under scripture text (the reference); omitted for songs. */
   caption?: string;
+  /** For a countdown: when it reaches 0:00, in ms since the epoch. */
+  endsAt?: number;
 }
 
 /** A screen connected to the computer. */
@@ -90,6 +93,8 @@ export type Command =
   | { type: 'prev' }
   | { type: 'goto'; presentationId: string; slideIndex: number }
   | { type: 'clear' }
+  /** Shows a countdown on the outputs instead of a slide; goto or clear ends it. */
+  | { type: 'startCountdown'; seconds: number }
   | { type: 'setTransition'; transition: Transition };
 
 /** API exposed to renderers on `window.openworship` by the preload script. */

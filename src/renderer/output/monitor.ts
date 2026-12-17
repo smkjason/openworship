@@ -1,4 +1,5 @@
 import type { PresentationState } from '../../shared/types';
+import { formatRemaining } from '../../shared/countdown';
 import { byId } from '../shared/dom';
 
 /*
@@ -15,9 +16,14 @@ const clock = byId('clock', HTMLSpanElement);
 
 const timeFormat = new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' });
 let clockTimer: ReturnType<typeof setInterval> | null = null;
+/** End of the countdown on the outputs, or null when none is running. */
+let countdownEndsAt: number | null = null;
 
 function tick(): void {
   clock.textContent = timeFormat.format(new Date());
+  if (countdownEndsAt !== null) {
+    now.textContent = formatRemaining(countdownEndsAt, Date.now());
+  }
 }
 
 /** The live slide and its presentation, even while the audience screens are cleared. */
@@ -39,14 +45,16 @@ export function renderMonitor(state: PresentationState | null): void {
     }
     return;
   }
-  if (clockTimer === null) {
-    tick();
-    clockTimer = setInterval(tick, 1000);
-  }
+  clockTimer ??= setInterval(tick, 250);
   const live = liveSlide(state);
   const cleared = state.program === null;
   status.textContent = live ? `${cleared ? 'Cleared · ' : ''}${live.label}` : 'Nothing live';
   monitor.classList.toggle('cleared', cleared);
   now.textContent = live?.text ?? '';
   next.textContent = state.next?.text ?? (live ? 'End' : '');
+  countdownEndsAt = state.program?.endsAt ?? null;
+  if (countdownEndsAt !== null) {
+    status.textContent = 'Countdown';
+  }
+  tick();
 }

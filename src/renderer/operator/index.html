@@ -99,6 +99,15 @@
         </div>
         <div id="live-label" class="live-label muted"></div>
         <button id="clear" class="clear" title="Clear outputs (Esc / B)">Clear</button>
+        <form
+          id="countdown"
+          class="countdown-setting"
+          title="Show a countdown on the outputs, e.g. before the service starts"
+        >
+          <label for="countdown-time">Countdown</label>
+          <input id="countdown-time" placeholder="5:00" maxlength="8" required />
+          <button type="submit">Start</button>
+        </form>
         <label class="transition-setting">
           Transition
           <select id="transition" title="How outputs change between slides">
