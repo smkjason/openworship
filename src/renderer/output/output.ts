@@ -1,6 +1,7 @@
 import type { PresentationState, ProgramContent, Transition } from '../../shared/types';
 import { byId } from '../shared/dom';
 import { renderSlide } from '../shared/slide';
+import { renderBackground } from './background';
 import { renderMonitor } from './monitor';
 
 const stage = byId('stage', HTMLDivElement);
@@ -55,6 +56,10 @@ function show(content: ProgramContent | null, transition: Transition): void {
     return;
   }
   layer.classList.add('fade-in');
+  // Fade the old slide out too, so text never overlaps on a see-through background.
+  for (const old of previous) {
+    old.classList.add('fade-out');
+  }
   layer.addEventListener('animationend', removePrevious, { once: true });
 }
 
@@ -63,6 +68,7 @@ function render(state: PresentationState): void {
   const stageView = output?.view === 'stage';
   stage.hidden = stageView;
   renderMonitor(stageView ? state : null);
+  renderBackground(stageView ? null : state.background);
   show(state.program, state.transition);
   const display = String(output?.displayId);
   if (display !== shownForDisplay) {

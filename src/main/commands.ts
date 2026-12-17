@@ -1,3 +1,4 @@
+import { isBackgroundFile } from '../shared/media';
 import type { Command } from '../shared/types';
 
 type Fields = Partial<Record<string, unknown>>;
@@ -12,6 +13,7 @@ const VALIDATORS: Readonly<Record<string, (fields: Fields) => boolean>> = {
     typeof outputId === 'number' && (displayId === null || typeof displayId === 'number'),
   startCountdown: ({ seconds }) =>
     Number.isInteger(seconds) && Number(seconds) > 0 && Number(seconds) <= 24 * 3600,
+  setBackground: ({ name }) => name === null || (isString(name) && isBackgroundFile(name)),
   setOutputView: ({ outputId, view }) =>
     typeof outputId === 'number' && (view === 'audience' || view === 'stage'),
   lookupScripture: ({ query }) => isString(query) && query.length <= 100,
@@ -22,7 +24,15 @@ const VALIDATORS: Readonly<Record<string, (fields: Fields) => boolean>> = {
 };
 
 /** Commands without data. */
-const SIMPLE = new Set(['next', 'prev', 'clear', 'openOutput', 'reloadSongs', 'openSongsFolder']);
+const SIMPLE = new Set([
+  'next',
+  'prev',
+  'clear',
+  'openOutput',
+  'reloadSongs',
+  'openSongsFolder',
+  'openBackgroundsFolder',
+]);
 
 /** IPC payloads come from a renderer, so validate their shape. */
 export function isCommand(value: unknown): value is Command {

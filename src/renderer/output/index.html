@@ -4,12 +4,13 @@
     <meta charset="UTF-8" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' ow-media:; media-src ow-media:"
     />
     <title>OpenWorship — Output</title>
     <link rel="stylesheet" href="./output.css" />
   </head>
   <body>
+    <div id="background" class="background"></div>
     <div id="stage" class="slide-frame"></div>
     <div id="monitor" class="monitor" hidden>
       <div class="monitor-bar">

@@ -16,17 +16,18 @@ import {
   restorePassages,
   scripturePassages,
 } from './scripture';
-import { devServerUrl, loadPage } from './pages';
-import { createWindow, hardenSecurity, isTrustedSender } from './security';
+import { hardenSecurity, isTrustedSender } from './security';
 import { isCommand } from './commands';
 import {
+  openOperatorWindow,
   displays,
   fallBackFromMissingDisplays,
   openOutputWindow,
   outputInfos,
   placeOutput,
   setOutputView,
-} from './outputs';
+} from './windows';
+import { listBackgrounds, openBackgroundsFolder, registerMediaScheme, serveMedia } from './media';
 import { loadSession, saveSession } from './session';
 import type { SavedSession } from './session';
 import { loadSongLibrary, runSongCommand } from './song-files';
@@ -41,6 +42,8 @@ let cleared = false;
 /** When the running countdown ends, or null when slides are showing. */
 let countdownEndsAt: number | null = null;
 let transition: Transition = 'fade';
+let background: string | null = null;
+let backgrounds: string[] = [];
 
 function snapshot(): PresentationState {
   return {
@@ -52,6 +55,9 @@ function snapshot(): PresentationState {
         : program(library, live, cleared),
     next: nextSlide(library, live),
     transition,
+    // A saved background whose file was removed shows as black.
+    background: background !== null && backgrounds.includes(background) ? background : null,
+    backgrounds,
     outputs: outputInfos(),
     displays: displays(),
   };
@@ -64,27 +70,12 @@ function broadcast(): void {
   }
 }
 
-function createOperatorWindow(): void {
-  const win = createWindow({
-    width: 1280,
-    height: 800,
-    minWidth: 960,
-    minHeight: 600,
-    title: 'OpenWorship — Operator',
-    backgroundColor: '#1b1c1f',
-  });
-  void loadPage(win, 'operator');
-  // Closing the operator window quits the app, including all outputs.
-  win.on('closed', () => {
-    app.quit();
-  });
-}
-
 /** Saves the live slide and output placements, for restoreSession after a crash. */
 function remember(): void {
   void saveSession({
     live,
     transition,
+    background,
     outputs: snapshot().outputs,
     passages: passageReferences(),
   });
@@ -147,14 +138,27 @@ function setTransition(next: Transition): void {
   remember();
 }
 
+/** Re-reads the backgrounds folder, e.g. after files were added in the file manager. */
+async function refreshBackgrounds(): Promise<void> {
+  const found = await listBackgrounds();
+  if (found.join('\n') !== backgrounds.join('\n')) {
+    backgrounds = found;
+    broadcast();
+  }
+}
+
 /** Opens an output, or changes where an output is shown or what it shows. */
 function handleOutputCommand(command: OutputCommand): void {
   if (command.type === 'openOutput') {
     openOutputWindow(broadcast);
   } else if (command.type === 'placeOutput') {
     placeOutput(command.outputId, command.displayId);
-  } else {
+  } else if (command.type === 'setOutputView') {
     setOutputView(command.outputId, command.view);
+  } else if (command.type === 'setBackground') {
+    ({ name: background } = command);
+  } else {
+    void openBackgroundsFolder();
   }
   remember();
 }
@@ -184,7 +188,9 @@ function handleCommand(command: Command): void {
     }
     case 'openOutput':
     case 'placeOutput':
-    case 'setOutputView': {
+    case 'setOutputView':
+    case 'setBackground':
+    case 'openBackgroundsFolder': {
       handleOutputCommand(command);
       break;
     }
@@ -210,7 +216,7 @@ function handleCommand(command: Command): void {
  */
 function restoreSession(saved: SavedSession): void {
   const { live: savedLive, outputs: savedOutputs } = saved;
-  ({ transition } = saved);
+  ({ transition, background } = saved);
   for (const { id, displayId, view } of savedOutputs) {
     placeOutput(id, displayId);
     setOutputView(id, view);
@@ -225,14 +231,17 @@ function restoreSession(saved: SavedSession): void {
 async function start(): Promise<void> {
   await app.whenReady();
   hardenSecurity();
+  serveMedia();
+  // Pick up background files added in the file manager when the app is used again.
+  app.on('browser-window-focus', () => {
+    void refreshBackgrounds();
+  });
   ipcMain.on(IPC.command, (event, command: unknown) => {
-    if (isTrustedSender(event, devServerUrl) && isCommand(command)) {
+    if (isTrustedSender(event) && isCommand(command)) {
       handleCommand(command);
     }
   });
-  ipcMain.handle(IPC.getState, (event) =>
-    isTrustedSender(event, devServerUrl) ? snapshot() : null,
-  );
+  ipcMain.handle(IPC.getState, (event) => (isTrustedSender(event) ? snapshot() : null));
 
   screen.on('display-added', handleDisplaysChanged);
   screen.on('display-removed', handleDisplaysChanged);
@@ -241,7 +250,8 @@ async function start(): Promise<void> {
   const saved = await loadSession();
   await restorePassages(saved.passages);
   await updateLibrary();
-  createOperatorWindow();
+  backgrounds = await listBackgrounds();
+  openOperatorWindow();
   for (let i = 0; i < Math.max(DEFAULT_OUTPUT_COUNT, saved.outputs.length); i += 1) {
     openOutputWindow(broadcast);
   }
@@ -249,6 +259,7 @@ async function start(): Promise<void> {
 }
 
 app.enableSandbox();
+registerMediaScheme();
 void start();
 
 app.on('window-all-closed', () => {

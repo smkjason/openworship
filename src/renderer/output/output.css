@@ -25,10 +25,40 @@ body {
 #stage .fade-in {
   animation: fade-in 300ms ease-out;
 }
+#stage .fade-out {
+  animation: fade-out 300ms ease-out forwards;
+}
 @keyframes fade-in {
   from {
     opacity: 0;
   }
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+/* Background image or video (see background.ts), dimmed so text stays readable. */
+.background {
+  position: fixed;
+  inset: 0;
+}
+.background img,
+.background video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.background::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: rgb(0 0 0 / 35%);
+}
+body.has-background .slide-frame,
+body.has-background #stage .slide-render {
+  background: transparent;
 }
 
 /* Output number, shown briefly when the output opens or moves display (see identify). */
