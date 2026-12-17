@@ -11,6 +11,8 @@ import type { LivePosition, OutputInfo, Transition } from '../shared/types';
 export interface SavedSession {
   live: LivePosition | null;
   transition: Transition;
+  /** Background file name, or null for black. */
+  background: string | null;
   outputs: OutputInfo[];
   /** References in the Scripture list, or null before the first save. */
   passages: string[] | null;
@@ -45,12 +47,13 @@ function withView(output: OutputInfo): OutputInfo {
 export async function loadSession(): Promise<SavedSession> {
   try {
     const data: unknown = JSON.parse(await readFile(sessionFile(), 'utf8'));
-    const { live, transition, outputs, passages } = (data ?? {}) as Partial<
+    const { live, transition, background, outputs, passages } = (data ?? {}) as Partial<
       Record<keyof SavedSession, unknown>
     >;
     return {
       live: isLivePosition(live) ? live : null,
       transition: transition === 'cut' ? 'cut' : 'fade',
+      background: typeof background === 'string' ? background : null,
       outputs: Array.isArray(outputs)
         ? outputs.filter((o) => isOutputInfo(o)).map((o) => withView(o))
         : [],
@@ -59,7 +62,7 @@ export async function loadSession(): Promise<SavedSession> {
         : null,
     };
   } catch {
-    return { live: null, transition: 'fade', outputs: [], passages: null };
+    return { live: null, transition: 'fade', background: null, outputs: [], passages: null };
   }
 }
 

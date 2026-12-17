@@ -63,6 +63,10 @@ export interface PresentationState {
   /** Slide after the live one (shown on stage monitors), or null at the end. */
   next: ProgramContent | null;
   transition: Transition;
+  /** Background file shown behind slides on audience outputs, or null for black. */
+  background: string | null;
+  /** Files in the backgrounds folder. */
+  backgrounds: string[];
   /** Output windows currently open. */
   outputs: OutputInfo[];
   displays: DisplayInfo[];
@@ -84,7 +88,9 @@ export type LibraryCommand = SongCommand | { type: 'lookupScripture'; query: str
 export type OutputCommand =
   | { type: 'openOutput' }
   | { type: 'placeOutput'; outputId: number; displayId: number | null }
-  | { type: 'setOutputView'; outputId: number; view: OutputView };
+  | { type: 'setOutputView'; outputId: number; view: OutputView }
+  | { type: 'setBackground'; name: string | null }
+  | { type: 'openBackgroundsFolder' };
 
 export type Command =
   | LibraryCommand

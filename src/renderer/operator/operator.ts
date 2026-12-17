@@ -2,7 +2,7 @@ import { parseDuration } from '../../shared/countdown';
 import type { Presentation, PresentationState, ProgramContent } from '../../shared/types';
 import { byId } from '../shared/dom';
 import { groupColor, renderSlide } from '../shared/slide';
-import { renderOutputs } from './outputs-panel';
+import { renderBackgrounds, renderOutputs } from './outputs-panel';
 import { draftSong, initSongEditor, isEditing, openSongEditor } from './song-editor';
 
 const api = globalThis.openworship;
@@ -154,6 +154,7 @@ function renderAll(): void {
   renderSlides(state);
   renderLive(state);
   renderOutputs(outputList, state);
+  renderBackgrounds(state);
 }
 
 function setState(state: PresentationState): void {

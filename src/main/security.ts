@@ -2,6 +2,8 @@ import path from 'node:path';
 import { app, BrowserWindow, session } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
 
+import { devServerUrl } from './pages';
+
 const preload = path.join(__dirname, 'preload.js');
 
 /** Electron security checklist: https://www.electronjs.org/docs/latest/tutorial/security */
@@ -40,10 +42,7 @@ export function createWindow(options: Electron.BrowserWindowConstructorOptions):
 }
 
 /** Only accept IPC from our own pages (built files or the dev server). */
-export function isTrustedSender(
-  event: IpcMainEvent | IpcMainInvokeEvent,
-  devServerUrl: string,
-): boolean {
+export function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
   const url = event.senderFrame?.url ?? '';
   return devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file://');
 }

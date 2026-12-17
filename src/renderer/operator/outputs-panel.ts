@@ -42,3 +42,27 @@ function outputItem(state: PresentationState, output: OutputInfo): HTMLLIElement
 export function renderOutputs(outputList: HTMLUListElement, state: PresentationState): void {
   outputList.replaceChildren(...state.outputs.map((output) => outputItem(state, output)));
 }
+
+const backgroundSelect = document.querySelector('#background');
+
+/** Fills the Background menu with the files in the backgrounds folder. */
+export function renderBackgrounds(state: PresentationState): void {
+  if (!(backgroundSelect instanceof HTMLSelectElement)) {
+    return;
+  }
+  backgroundSelect.replaceChildren(
+    new Option('None (black)', ''),
+    ...state.backgrounds.map((name) => new Option(name, name)),
+  );
+  backgroundSelect.value = state.background ?? '';
+}
+
+backgroundSelect?.addEventListener('change', () => {
+  if (backgroundSelect instanceof HTMLSelectElement) {
+    const name = backgroundSelect.value;
+    api.send({ type: 'setBackground', name: name === '' ? null : name });
+  }
+});
+document.querySelector('#open-backgrounds')?.addEventListener('click', () => {
+  api.send({ type: 'openBackgroundsFolder' });
+});

@@ -1,4 +1,4 @@
-import { screen } from 'electron';
+import { app, screen } from 'electron';
 import type { BrowserWindow } from 'electron';
 import type { DisplayInfo, OutputInfo, OutputView } from '../shared/types';
 import { loadPage } from './pages';
@@ -78,6 +78,22 @@ export function fallBackFromMissingDisplays(): void {
       placeOutput(id, null);
     }
   }
+}
+
+export function openOperatorWindow(): void {
+  const win = createWindow({
+    width: 1280,
+    height: 800,
+    minWidth: 960,
+    minHeight: 600,
+    title: 'OpenWorship — Operator',
+    backgroundColor: '#1b1c1f',
+  });
+  void loadPage(win, 'operator');
+  // Closing the operator window quits the app, including all outputs.
+  win.on('closed', () => {
+    app.quit();
+  });
 }
 
 /** Opens the next output window; `onClosed` runs when it is closed. */
