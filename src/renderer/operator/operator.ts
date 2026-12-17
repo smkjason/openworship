@@ -3,10 +3,12 @@ import type { Presentation, PresentationState, ProgramContent } from '../../shar
 import { byId } from '../shared/dom';
 import { groupColor, renderSlide } from '../shared/slide';
 import { renderBackgrounds, renderOutputs } from './outputs-panel';
+import { addToSetlistButton, renderSetlist } from './setlist-panel';
 import { draftSong, initSongEditor, isEditing, openSongEditor } from './song-editor';
 
 const api = globalThis.openworship;
 
+const setlistList = byId('setlist', HTMLOListElement);
 const songsList = byId('songs', HTMLUListElement);
 const scriptureList = byId('scripture', HTMLUListElement);
 const title = byId('title', HTMLHeadingElement);
@@ -137,7 +139,10 @@ function renderAll(): void {
 
   const libraryItem = (presentation: Presentation): HTMLLIElement => {
     const item = document.createElement('li');
-    item.textContent = presentation.title;
+    const name = document.createElement('span');
+    name.className = 'item-title';
+    name.textContent = presentation.title;
+    item.append(name, addToSetlistButton(presentation.id));
     item.classList.toggle('selected', presentation.id === selectedId);
     item.classList.toggle('live', presentation.id === state.live?.presentationId);
     item.addEventListener('click', () => {
@@ -149,6 +154,15 @@ function renderAll(): void {
   const ofKind = (kind: Presentation['kind']): HTMLLIElement[] =>
     state.library.filter((item) => item.kind === kind).map((item) => libraryItem(item));
 
+  renderSetlist({
+    list: setlistList,
+    state,
+    selectedId,
+    select: (id) => {
+      selectedId = id;
+      renderAll();
+    },
+  });
   songsList.replaceChildren(...ofKind('song'));
   scriptureList.replaceChildren(...ofKind('scripture'));
   renderSlides(state);

@@ -9,7 +9,7 @@ import type {
   PresentationState,
   Transition,
 } from '../shared/types';
-import { nextSlide, program } from './program';
+import { editSetlist, nextSlide, program, stepFrom } from './program';
 import {
   lookupScripture,
   passageReferences,
@@ -38,6 +38,8 @@ const DEFAULT_OUTPUT_COUNT = 2;
 let songs: Presentation[] = [];
 let library: Presentation[] = [];
 let live: LivePosition | null = null;
+/** Presentation ids in service order. */
+let setlist: string[] = [];
 let cleared = false;
 /** When the running countdown ends, or null when slides are showing. */
 let countdownEndsAt: number | null = null;
@@ -48,6 +50,8 @@ let backgrounds: string[] = [];
 function snapshot(): PresentationState {
   return {
     library,
+    // Entries whose song was deleted or renamed drop out.
+    setlist: setlist.filter((id) => library.some((p) => p.id === id)),
     live,
     program:
       countdownEndsAt !== null && !cleared
@@ -74,6 +78,7 @@ function broadcast(): void {
 function remember(): void {
   void saveSession({
     live,
+    setlist,
     transition,
     background,
     outputs: snapshot().outputs,
@@ -121,9 +126,11 @@ function goto(presentationId: string, slideIndex: number): void {
 }
 
 /** Moves the live slide forward (1) or back (-1) within its presentation. */
-function step(delta: number): void {
-  if (live) {
-    goto(live.presentationId, live.slideIndex + delta);
+/** Moves the live slide forward (1) or back (-1), running on through the setlist. */
+function step(delta: 1 | -1): void {
+  const target = live && stepFrom({ library, setlist }, live, delta);
+  if (target) {
+    goto(target.presentationId, target.slideIndex);
   }
 }
 
@@ -133,8 +140,13 @@ function clearOrCountDown(command: Extract<Command, { type: 'clear' | 'startCoun
   countdownEndsAt = command.type === 'clear' ? null : Date.now() + command.seconds * 1000;
 }
 
-function setTransition(next: Transition): void {
-  transition = next;
+/** Changes the transition or the setlist, and remembers it for the next launch. */
+function changeSetting(command: Extract<Command, { type: 'setTransition' | 'editSetlist' }>): void {
+  if (command.type === 'setTransition') {
+    ({ transition } = command);
+  } else {
+    setlist = editSetlist(snapshot().setlist, command.edit);
+  }
   remember();
 }
 
@@ -182,8 +194,9 @@ function handleCommand(command: Command): void {
       clearOrCountDown(command);
       break;
     }
-    case 'setTransition': {
-      setTransition(command.transition);
+    case 'setTransition':
+    case 'editSetlist': {
+      changeSetting(command);
       break;
     }
     case 'openOutput':
@@ -216,7 +229,7 @@ function handleCommand(command: Command): void {
  */
 function restoreSession(saved: SavedSession): void {
   const { live: savedLive, outputs: savedOutputs } = saved;
-  ({ transition, background } = saved);
+  ({ transition, background, setlist } = saved);
   for (const { id, displayId, view } of savedOutputs) {
     placeOutput(id, displayId);
     setOutputView(id, view);
