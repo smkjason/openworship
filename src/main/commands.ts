@@ -1,47 +1,35 @@
 import type { Command } from '../shared/types';
 
+type Fields = Partial<Record<string, unknown>>;
+
+const isString = (value: unknown): value is string => typeof value === 'string';
+
+/** Payload checks for commands that carry data, by command type. */
+const VALIDATORS: Readonly<Record<string, (fields: Fields) => boolean>> = {
+  goto: ({ presentationId, slideIndex }) =>
+    isString(presentationId) && typeof slideIndex === 'number',
+  placeOutput: ({ outputId, displayId }) =>
+    typeof outputId === 'number' && (displayId === null || typeof displayId === 'number'),
+  lookupScripture: ({ query }) => isString(query) && query.length <= 100,
+  deleteSong: ({ id }) => isString(id),
+  setTransition: ({ transition }) => transition === 'cut' || transition === 'fade',
+  saveSong: ({ previousId, title, text }) =>
+    (previousId === null || isString(previousId)) && isString(title) && isString(text),
+};
+
+/** Commands without data. */
+const SIMPLE = new Set(['next', 'prev', 'clear', 'openOutput', 'reloadSongs', 'openSongsFolder']);
+
 /** IPC payloads come from a renderer, so validate their shape. */
 export function isCommand(value: unknown): value is Command {
   if (typeof value !== 'object' || value === null) {
     return false;
   }
-  const { type } = value as { type?: unknown };
-  if (type === 'goto') {
-    const { presentationId, slideIndex } = value as {
-      presentationId?: unknown;
-      slideIndex?: unknown;
-    };
-    return typeof presentationId === 'string' && typeof slideIndex === 'number';
+  const fields = value as Fields;
+  const { type } = fields;
+  if (!isString(type)) {
+    return false;
   }
-  if (type === 'placeOutput') {
-    const { outputId, displayId } = value as { outputId?: unknown; displayId?: unknown };
-    return typeof outputId === 'number' && (displayId === null || typeof displayId === 'number');
-  }
-  if (type === 'deleteSong') {
-    return typeof (value as { id?: unknown }).id === 'string';
-  }
-  if (type === 'setTransition') {
-    const { transition } = value as { transition?: unknown };
-    return transition === 'cut' || transition === 'fade';
-  }
-  if (type === 'saveSong') {
-    const { previousId, title, text } = value as {
-      previousId?: unknown;
-      title?: unknown;
-      text?: unknown;
-    };
-    return (
-      (previousId === null || typeof previousId === 'string') &&
-      typeof title === 'string' &&
-      typeof text === 'string'
-    );
-  }
-  return (
-    type === 'next' ||
-    type === 'prev' ||
-    type === 'clear' ||
-    type === 'openOutput' ||
-    type === 'reloadSongs' ||
-    type === 'openSongsFolder'
-  );
+  const validate = Object.hasOwn(VALIDATORS, type) ? VALIDATORS[type] : undefined;
+  return validate ? validate(fields) : SIMPLE.has(type);
 }

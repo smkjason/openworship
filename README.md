@@ -4,12 +4,13 @@ A simple, beautiful, open-source presenter for church lyrics and Bible verses.
 
 OpenWorship is a desktop app built with Electron and TypeScript. One **operator window** controls any number of independent **output windows**: point one at the sanctuary projector, another at a livestream encoder or confidence monitor.
 
-> **Status:** early v0.1 scaffold. The operator can step through placeholder slides; song and Bible libraries come next.
+> **Status:** early v0.1. Songs can be written and edited in the app, and Bible passages can be looked up offline (KJV).
 
 See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for what's planned, and [AGENTS.md](AGENTS.md) for contributor and agent guidelines. Questions are welcome: please ask rather than guess.
 
 ## Features (v0.1)
 
+- Offline Bible lookup (KJV): type a reference such as `John 3:16-18`, `Ps 23` or `1 Cor 13:4-7` in the Scripture box and press Enter, and each verse becomes its own slide
 - Slides crossfade on the outputs, or cut instantly (choose under **Transition** in the Live panel)
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**

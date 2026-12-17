@@ -26,6 +26,8 @@ let current: PresentationState | null = null;
 let selectedId: string | null = null;
 /** Title of a song just saved, to select once the reloaded library arrives. */
 let savedTitle: string | null = null;
+/** Set while a lookup is pending: the first scripture passage when it was sent. */
+let lookup: { from: string | null } | null = null;
 
 function goNext(): void {
   // Nothing live yet: start the selected presentation.
@@ -190,6 +192,11 @@ function setState(state: PresentationState): void {
     selectedId = saved.id;
     savedTitle = null;
   }
+  const firstPassage = state.library.find((item) => item.kind === 'scripture')?.id ?? null;
+  if (lookup !== null && firstPassage !== lookup.from) {
+    selectedId = firstPassage;
+    lookup = null;
+  }
   // Follow the live presentation when it changes, or pick one if the selected
   // presentation is gone (e.g. its song was deleted).
   if (
@@ -243,6 +250,16 @@ byId('open-songs-folder', HTMLButtonElement).addEventListener('click', () => {
 });
 byId('reload-songs', HTMLButtonElement).addEventListener('click', () => {
   api.send({ type: 'reloadSongs' });
+});
+const scriptureQuery = byId('scripture-query', HTMLInputElement);
+byId('scripture-lookup', HTMLFormElement).addEventListener('submit', (event) => {
+  event.preventDefault();
+  const query = scriptureQuery.value.trim();
+  if (query !== '') {
+    lookup = { from: current?.library.find((item) => item.kind === 'scripture')?.id ?? null };
+    api.send({ type: 'lookupScripture', query });
+    scriptureQuery.select();
+  }
 });
 transitionSelect.addEventListener('change', () => {
   api.send({

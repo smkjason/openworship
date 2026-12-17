@@ -12,6 +12,8 @@ export interface SavedSession {
   live: LivePosition | null;
   transition: Transition;
   outputs: OutputInfo[];
+  /** References in the Scripture list, or null before the first save. */
+  passages: string[] | null;
 }
 
 function sessionFile(): string {
@@ -38,16 +40,19 @@ function isOutputInfo(value: unknown): value is OutputInfo {
 export async function loadSession(): Promise<SavedSession> {
   try {
     const data: unknown = JSON.parse(await readFile(sessionFile(), 'utf8'));
-    const { live, transition, outputs } = (data ?? {}) as Partial<
+    const { live, transition, outputs, passages } = (data ?? {}) as Partial<
       Record<keyof SavedSession, unknown>
     >;
     return {
       live: isLivePosition(live) ? live : null,
       transition: transition === 'cut' ? 'cut' : 'fade',
       outputs: Array.isArray(outputs) ? outputs.filter((o) => isOutputInfo(o)) : [],
+      passages: Array.isArray(passages)
+        ? passages.filter((p): p is string => typeof p === 'string')
+        : null,
     };
   } catch {
-    return { live: null, transition: 'fade', outputs: [] };
+    return { live: null, transition: 'fade', outputs: [], passages: null };
   }
 }
 

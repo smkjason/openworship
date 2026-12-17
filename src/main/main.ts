@@ -1,16 +1,21 @@
-import path from 'node:path';
 import { app, BrowserWindow, ipcMain, screen } from 'electron';
 import { IPC } from '../shared/types';
 import type {
   Command,
+  LibraryCommand,
   LivePosition,
   Presentation,
   PresentationState,
-  SongCommand,
   Transition,
 } from '../shared/types';
 import { program } from './program';
-import { sampleLibrary } from './sample-library';
+import {
+  lookupScripture,
+  passageReferences,
+  restorePassages,
+  scripturePassages,
+} from './scripture';
+import { devServerUrl, loadPage } from './pages';
 import { createWindow, hardenSecurity, isTrustedSender } from './security';
 import { isCommand } from './commands';
 import { displays, windowedBounds } from './displays';
@@ -21,10 +26,6 @@ import { loadSongLibrary, runSongCommand } from './song-files';
 /** Output windows opened at startup (e.g. projector + stream). */
 const DEFAULT_OUTPUT_COUNT = 2;
 
-/** Set by scripts/dev.mjs; when present, pages load from the Vite dev server. */
-const devServerUrl = process.env['VITE_DEV_SERVER_URL'] ?? '';
-const rendererDir = path.join(__dirname, '..', 'renderer');
-
 interface Output {
   win: BrowserWindow;
   /** Display the output fills, or null when it is a regular window. */
@@ -34,7 +35,8 @@ interface Output {
 /** Open output windows by output number. */
 const outputs = new Map<number, Output>();
 
-let library: Presentation[] = sampleLibrary;
+let songs: Presentation[] = [];
+let library: Presentation[] = [];
 let live: LivePosition | null = null;
 let cleared = false;
 let transition: Transition = 'fade';
@@ -54,23 +56,6 @@ function broadcast(): void {
   const current = snapshot();
   for (const win of BrowserWindow.getAllWindows()) {
     win.webContents.send(IPC.state, current);
-  }
-}
-
-/** Loads a renderer page from the dev server or from the built files. */
-async function loadPage(
-  win: BrowserWindow,
-  page: 'operator' | 'output',
-  query: Record<string, string> = {},
-): Promise<void> {
-  if (devServerUrl) {
-    const url = new URL(`${page}/index.html`, devServerUrl);
-    for (const [key, value] of Object.entries(query)) {
-      url.searchParams.set(key, value);
-    }
-    await win.loadURL(url.toString());
-  } else {
-    await win.loadFile(path.join(rendererDir, page, 'index.html'), { query });
   }
 }
 
@@ -153,21 +138,33 @@ function createOutputWindow(): void {
   broadcast();
 }
 
-/** Runs a song command, if any, then reloads songs (keeping the library on failure). */
-async function reloadSongs(command?: SongCommand): Promise<void> {
-  if (command) {
-    await runSongCommand(command);
-  }
-  const songs = await loadSongLibrary();
-  if (songs) {
-    library = [...songs, ...sampleLibrary.filter((p) => p.kind === 'scripture')];
-  }
-  broadcast();
-}
-
 /** Saves the live slide and output placements, for restoreSession after a crash. */
 function remember(): void {
-  void saveSession({ live, transition, outputs: snapshot().outputs });
+  void saveSession({
+    live,
+    transition,
+    outputs: snapshot().outputs,
+    passages: passageReferences(),
+  });
+}
+
+/**
+ * Runs a library command, if any, then rebuilds the library. Songs are
+ * reloaded from their folder unless only scripture changed; if the folder
+ * cannot be read the songs already loaded are kept.
+ */
+async function updateLibrary(command?: LibraryCommand): Promise<void> {
+  if (command?.type === 'lookupScripture') {
+    await lookupScripture(command.query);
+  } else {
+    if (command) {
+      await runSongCommand(command);
+    }
+    songs = (await loadSongLibrary()) ?? songs;
+  }
+  library = [...songs, ...scripturePassages()];
+  remember();
+  broadcast();
 }
 
 /** Places an output where the operator chose and remembers the choice. */
@@ -230,8 +227,9 @@ function handleCommand(command: Command): void {
     case 'reloadSongs':
     case 'openSongsFolder':
     case 'saveSong':
-    case 'deleteSong': {
-      void reloadSongs(command);
+    case 'deleteSong':
+    case 'lookupScripture': {
+      void updateLibrary(command);
       return;
     }
     case 'placeOutput': {
@@ -282,7 +280,8 @@ async function start(): Promise<void> {
   screen.on('display-metrics-changed', handleDisplaysChanged);
 
   const saved = await loadSession();
-  await reloadSongs();
+  await restorePassages(saved.passages);
+  await updateLibrary();
   createOperatorWindow();
   for (let i = 0; i < Math.max(DEFAULT_OUTPUT_COUNT, saved.outputs.length); i += 1) {
     createOutputWindow();
