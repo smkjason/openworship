@@ -85,6 +85,26 @@ async function saveSong(previousId: string | null, rawTitle: string, text: strin
   }
 }
 
+/** Asks the operator to confirm, then moves the song's file to the system trash. */
+async function deleteSong(id: string): Promise<void> {
+  const name = fileNameFromId(id);
+  if (name === null) {
+    return;
+  }
+  const title = path.basename(name, SONG_EXTENSION);
+  const { response } = await dialog.showMessageBox({
+    type: 'warning',
+    message: `Delete "${title}"?`,
+    detail: 'The song file is moved to the trash, so it can be restored from there.',
+    buttons: ['Cancel', 'Delete'],
+    defaultId: 0,
+    cancelId: 0,
+  });
+  if (response === 1) {
+    await shell.trashItem(path.join(songsFolder(), name));
+  }
+}
+
 function showError(message: string, error: unknown): void {
   void dialog.showMessageBox({
     type: 'error',
@@ -100,9 +120,11 @@ export async function runSongCommand(command: SongCommand): Promise<void> {
       await shell.openPath(songsFolder());
     } else if (command.type === 'saveSong') {
       await saveSong(command.previousId, command.title, command.text);
+    } else if (command.type === 'deleteSong') {
+      await deleteSong(command.id);
     }
   } catch (error) {
-    showError('Could not save the song', error);
+    showError(`Could not ${command.type === 'deleteSong' ? 'delete' : 'save'} the song`, error);
   }
 }
 

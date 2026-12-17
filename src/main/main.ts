@@ -229,7 +229,8 @@ function handleCommand(command: Command): void {
     }
     case 'reloadSongs':
     case 'openSongsFolder':
-    case 'saveSong': {
+    case 'saveSong':
+    case 'deleteSong': {
       void reloadSongs(command);
       return;
     }

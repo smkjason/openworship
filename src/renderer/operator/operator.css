@@ -209,6 +209,10 @@ button.small {
   gap: 8px;
   align-items: center;
 }
+button.danger:hover {
+  background: var(--danger);
+  border-color: var(--danger);
+}
 .song-editor-actions span {
   flex: 1;
   font-size: 12px;
