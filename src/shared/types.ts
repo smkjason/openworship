@@ -58,6 +58,8 @@ export type Transition = 'cut' | 'fade';
 export interface PresentationState {
   library: Presentation[];
   live: LivePosition | null;
+  /** Presentation ids in service order; Next runs on from one into the next. */
+  setlist: string[];
   /** Content on the outputs, or null when cleared. */
   program: ProgramContent | null;
   /** Slide after the live one (shown on stage monitors), or null at the end. */
@@ -92,6 +94,12 @@ export type OutputCommand =
   | { type: 'setBackground'; name: string | null }
   | { type: 'openBackgroundsFolder' };
 
+/** A change to the setlist: add a presentation at the end, remove or move an entry. */
+export type SetlistEdit =
+  | { action: 'add'; id: string }
+  | { action: 'remove'; index: number }
+  | { action: 'move'; from: number; to: number };
+
 export type Command =
   | LibraryCommand
   | OutputCommand
@@ -101,7 +109,8 @@ export type Command =
   | { type: 'clear' }
   /** Shows a countdown on the outputs instead of a slide; goto or clear ends it. */
   | { type: 'startCountdown'; seconds: number }
-  | { type: 'setTransition'; transition: Transition };
+  | { type: 'setTransition'; transition: Transition }
+  | { type: 'editSetlist'; edit: SetlistEdit };
 
 /** API exposed to renderers on `window.openworship` by the preload script. */
 export interface OpenWorshipAPI {

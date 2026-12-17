@@ -150,6 +150,47 @@ button.small {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.items li {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.item-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+button.item-action {
+  padding: 0 5px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  display: none;
+}
+.items li:hover button.item-action:not(:disabled) {
+  display: inline-block;
+}
+button.item-action:hover {
+  background: var(--panel);
+  color: var(--text);
+}
+.setlist {
+  counter-reset: setlist;
+}
+.setlist li .item-title::before {
+  counter-increment: setlist;
+  content: counter(setlist) '. ';
+  color: var(--muted);
+}
+.setlist[data-empty='true']::after {
+  content: 'Use + on a song or reading to add it';
+  display: block;
+  padding: 2px 8px;
+  font-size: 12px;
+  color: var(--muted);
+}
 .items li:hover {
   background: var(--panel-2);
 }

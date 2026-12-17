@@ -10,6 +10,7 @@ import type { LivePosition, OutputInfo, Transition } from '../shared/types';
  */
 export interface SavedSession {
   live: LivePosition | null;
+  setlist: string[];
   transition: Transition;
   /** Background file name, or null for black. */
   background: string | null;
@@ -43,26 +44,37 @@ function withView(output: OutputInfo): OutputInfo {
   return { ...output, view: output.view === 'stage' ? 'stage' : 'audience' };
 }
 
+/** The strings in a saved list, or null if it is not a list. */
+function strings(value: unknown): string[] | null {
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === 'string') : null;
+}
+
 /** Reads the saved session; a missing or unreadable file gives an empty session. */
 export async function loadSession(): Promise<SavedSession> {
   try {
     const data: unknown = JSON.parse(await readFile(sessionFile(), 'utf8'));
-    const { live, transition, background, outputs, passages } = (data ?? {}) as Partial<
+    const { live, setlist, transition, background, outputs, passages } = (data ?? {}) as Partial<
       Record<keyof SavedSession, unknown>
     >;
     return {
       live: isLivePosition(live) ? live : null,
+      setlist: strings(setlist) ?? [],
       transition: transition === 'cut' ? 'cut' : 'fade',
       background: typeof background === 'string' ? background : null,
       outputs: Array.isArray(outputs)
         ? outputs.filter((o) => isOutputInfo(o)).map((o) => withView(o))
         : [],
-      passages: Array.isArray(passages)
-        ? passages.filter((p): p is string => typeof p === 'string')
-        : null,
+      passages: strings(passages),
     };
   } catch {
-    return { live: null, transition: 'fade', background: null, outputs: [], passages: null };
+    return {
+      live: null,
+      setlist: [],
+      transition: 'fade',
+      background: null,
+      outputs: [],
+      passages: null,
+    };
   }
 }
 
