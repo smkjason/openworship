@@ -36,6 +36,11 @@ function isOutputInfo(value: unknown): value is OutputInfo {
   return Number.isInteger(id) && (displayId === null || typeof displayId === 'number');
 }
 
+/** Sessions saved before output views existed have no view: treat those as audience. */
+function withView(output: OutputInfo): OutputInfo {
+  return { ...output, view: output.view === 'stage' ? 'stage' : 'audience' };
+}
+
 /** Reads the saved session; a missing or unreadable file gives an empty session. */
 export async function loadSession(): Promise<SavedSession> {
   try {
@@ -46,7 +51,9 @@ export async function loadSession(): Promise<SavedSession> {
     return {
       live: isLivePosition(live) ? live : null,
       transition: transition === 'cut' ? 'cut' : 'fade',
-      outputs: Array.isArray(outputs) ? outputs.filter((o) => isOutputInfo(o)) : [],
+      outputs: Array.isArray(outputs)
+        ? outputs.filter((o) => isOutputInfo(o)).map((o) => withView(o))
+        : [],
       passages: Array.isArray(passages)
         ? passages.filter((p): p is string => typeof p === 'string')
         : null,
