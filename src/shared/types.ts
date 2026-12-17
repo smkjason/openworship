@@ -68,8 +68,11 @@ export type SongCommand =
   /** Moves a song file to the system trash, after the operator confirms. */
   | { type: 'deleteSong'; id: string };
 
+/** Commands that change the library: songs, or looking up a Bible passage. */
+export type LibraryCommand = SongCommand | { type: 'lookupScripture'; query: string };
+
 export type Command =
-  | SongCommand
+  | LibraryCommand
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'goto'; presentationId: string; slideIndex: number }

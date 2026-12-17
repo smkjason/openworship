@@ -106,6 +106,17 @@ button.icon {
 .library section + section {
   margin-top: 18px;
 }
+.scripture-lookup input {
+  box-sizing: border-box;
+  width: 100%;
+  margin-bottom: 6px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--panel-2);
+  color: var(--text);
+  font: inherit;
+}
 .section-header {
   display: flex;
   gap: 4px;
