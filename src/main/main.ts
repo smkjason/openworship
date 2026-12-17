@@ -16,8 +16,7 @@ import {
   restorePassages,
   scripturePassages,
 } from './scripture';
-import { hardenSecurity, isTrustedSender } from './security';
-import { isCommand } from './commands';
+import { hardenSecurity, isTrustedSender, onCommand } from './security';
 import {
   openOperatorWindow,
   displays,
@@ -30,6 +29,7 @@ import {
 import { listBackgrounds, openBackgroundsFolder, registerMediaScheme, serveMedia } from './media';
 import { loadSession, saveSession } from './session';
 import type { SavedSession } from './session';
+import { reportMissing, runSetlistFile } from './setlist-files';
 import { loadSongLibrary, runSongCommand } from './song-files';
 
 /** Output windows opened at startup (e.g. projector + stream). */
@@ -125,7 +125,6 @@ function goto(presentationId: string, slideIndex: number): void {
   remember();
 }
 
-/** Moves the live slide forward (1) or back (-1) within its presentation. */
 /** Moves the live slide forward (1) or back (-1), running on through the setlist. */
 function step(delta: 1 | -1): void {
   const target = live && stepFrom({ library, setlist }, live, delta);
@@ -140,10 +139,22 @@ function clearOrCountDown(command: Extract<Command, { type: 'clear' | 'startCoun
   countdownEndsAt = command.type === 'clear' ? null : Date.now() + command.seconds * 1000;
 }
 
+/** Saves the setlist to a file, or replaces it with one from a file. */
+async function setlistFile(action: 'save' | 'open'): Promise<void> {
+  const opened = await runSetlistFile(action, snapshot().setlist);
+  if (opened) {
+    setlist = opened;
+    await updateLibrary();
+    reportMissing(opened, library);
+  }
+}
+
 /** Changes the transition or the setlist, and remembers it for the next launch. */
 function changeSetting(command: Extract<Command, { type: 'setTransition' | 'editSetlist' }>): void {
   if (command.type === 'setTransition') {
     ({ transition } = command);
+  } else if (command.edit.action === 'save' || command.edit.action === 'open') {
+    void setlistFile(command.edit.action);
   } else {
     setlist = editSetlist(snapshot().setlist, command.edit);
   }
@@ -249,11 +260,7 @@ async function start(): Promise<void> {
   app.on('browser-window-focus', () => {
     void refreshBackgrounds();
   });
-  ipcMain.on(IPC.command, (event, command: unknown) => {
-    if (isTrustedSender(event) && isCommand(command)) {
-      handleCommand(command);
-    }
-  });
+  onCommand(handleCommand);
   ipcMain.handle(IPC.getState, (event) => (isTrustedSender(event) ? snapshot() : null));
 
   screen.on('display-added', handleDisplaysChanged);

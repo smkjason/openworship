@@ -15,6 +15,7 @@ See [VISION.md](VISION.md) for the project's goals, [ROADMAP.md](ROADMAP.md) for
 - Countdown timer: type a time such as `5`, `4:30` or `90s` under **Countdown** and click **Start** to show it full-screen; Esc or any slide ends it
 - Background images and looping videos: put files in `Documents/OpenWorship/Backgrounds` (**Folder** next to **Background** opens it) and pick one under **Background**; it shows behind the slides on audience outputs
 - Setlist: hover a song or reading and click **+** to add it to the setlist; reorder with ↑ ↓, remove with ×. Next runs on from the last slide of one item to the first slide of the next
+- Saved setlists: **Save** writes the setlist to `Documents/OpenWorship/Setlists` (named by date by default) so you can plan a service ahead; **Open** loads one, looking up its Bible readings and listing any songs it can't find
 - Slides crossfade on the outputs, or cut instantly (choose under **Transition** in the Live panel)
 - Operator window laid out like familiar worship presenters: library sidebar, slide grid with colored group labels, and a live preview with **Clear**
 - Two output windows open at startup; add more with **+ Output**

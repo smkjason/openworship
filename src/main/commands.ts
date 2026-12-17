@@ -15,7 +15,9 @@ function isSetlistEdit(value: unknown): boolean {
   return (
     (action === 'add' && isString(id)) ||
     (action === 'remove' && isIndex(index)) ||
-    (action === 'move' && isIndex(from) && isIndex(to))
+    (action === 'move' && isIndex(from) && isIndex(to)) ||
+    action === 'save' ||
+    action === 'open'
   );
 }
 

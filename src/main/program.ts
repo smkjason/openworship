@@ -63,7 +63,10 @@ export function stepFrom(
 }
 
 /** Applies an operator's change to the setlist. Invalid positions change nothing. */
-export function editSetlist(setlist: string[], edit: SetlistEdit): string[] {
+export function editSetlist(
+  setlist: string[],
+  edit: Exclude<SetlistEdit, { action: 'save' | 'open' }>,
+): string[] {
   const inRange = (index: number): boolean => index >= 0 && index < setlist.length;
   if (edit.action === 'add') {
     return [...setlist, edit.id];
