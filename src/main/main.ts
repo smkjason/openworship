@@ -3,12 +3,13 @@ import { IPC } from '../shared/types';
 import type {
   Command,
   LibraryCommand,
+  OutputCommand,
   LivePosition,
   Presentation,
   PresentationState,
   Transition,
 } from '../shared/types';
-import { program } from './program';
+import { nextSlide, program } from './program';
 import {
   lookupScripture,
   passageReferences,
@@ -18,22 +19,20 @@ import {
 import { devServerUrl, loadPage } from './pages';
 import { createWindow, hardenSecurity, isTrustedSender } from './security';
 import { isCommand } from './commands';
-import { displays, windowedBounds } from './displays';
+import {
+  displays,
+  fallBackFromMissingDisplays,
+  openOutputWindow,
+  outputInfos,
+  placeOutput,
+  setOutputView,
+} from './outputs';
 import { loadSession, saveSession } from './session';
 import type { SavedSession } from './session';
 import { loadSongLibrary, runSongCommand } from './song-files';
 
 /** Output windows opened at startup (e.g. projector + stream). */
 const DEFAULT_OUTPUT_COUNT = 2;
-
-interface Output {
-  win: BrowserWindow;
-  /** Display the output fills, or null when it is a regular window. */
-  displayId: number | null;
-}
-
-/** Open output windows by output number. */
-const outputs = new Map<number, Output>();
 
 let songs: Presentation[] = [];
 let library: Presentation[] = [];
@@ -46,8 +45,9 @@ function snapshot(): PresentationState {
     library,
     live,
     program: program(library, live, cleared),
+    next: nextSlide(library, live),
     transition,
-    outputs: [...outputs].map(([id, { displayId }]) => ({ id, displayId })),
+    outputs: outputInfos(),
     displays: displays(),
   };
 }
@@ -73,69 +73,6 @@ function createOperatorWindow(): void {
   win.on('closed', () => {
     app.quit();
   });
-}
-
-/** Moves an output to fill a display, or back to a regular window (null). */
-function placeOutput(outputId: number, displayId: number | null): void {
-  const output = outputs.get(outputId);
-  const display = screen.getAllDisplays().find((d) => d.id === displayId);
-  if (!output || (displayId !== null && !display)) {
-    return;
-  }
-  output.displayId = displayId;
-  const { win } = output;
-  const move = (): void => {
-    if (display) {
-      win.setBounds(display.bounds);
-      win.setFullScreen(true);
-    } else {
-      win.setBounds(windowedBounds(outputId));
-    }
-  };
-  // A fullscreen window cannot be moved until it has left fullscreen.
-  if (win.isFullScreen()) {
-    win.once('leave-full-screen', move);
-    win.setFullScreen(false);
-  } else {
-    move();
-  }
-}
-
-/** Outputs on a display that was unplugged fall back to regular windows. */
-function handleDisplaysChanged(): void {
-  const displayIds = new Set(screen.getAllDisplays().map((d) => d.id));
-  for (const [id, { displayId }] of outputs) {
-    if (displayId !== null && !displayIds.has(displayId)) {
-      placeOutput(id, null);
-    }
-  }
-  broadcast();
-}
-
-function createOutputWindow(): void {
-  let n = 1;
-  while (outputs.has(n)) {
-    n += 1;
-  }
-  // Put each output on its own external display when available; otherwise
-  // Open a regular window on the primary display.
-  const primary = screen.getPrimaryDisplay();
-  const external = screen.getAllDisplays().filter((d) => d.id !== primary.id);
-  const display = external[n - 1];
-
-  const win = createWindow({
-    title: `OpenWorship — Output ${n}`,
-    backgroundColor: '#000000',
-    ...(display ? { ...display.bounds, fullscreen: true } : windowedBounds(n)),
-  });
-  win.setMenuBarVisibility(false);
-  void loadPage(win, 'output', { n: String(n) });
-  outputs.set(n, { win, displayId: display?.id ?? null });
-  win.on('closed', () => {
-    outputs.delete(n);
-    broadcast();
-  });
-  broadcast();
 }
 
 /** Saves the live slide and output placements, for restoreSession after a crash. */
@@ -167,10 +104,10 @@ async function updateLibrary(command?: LibraryCommand): Promise<void> {
   broadcast();
 }
 
-/** Places an output where the operator chose and remembers the choice. */
-function chooseOutputDisplay(outputId: number, displayId: number | null): void {
-  placeOutput(outputId, displayId);
-  remember();
+/** Outputs on a display that was unplugged fall back to regular windows. */
+function handleDisplaysChanged(): void {
+  fallBackFromMissingDisplays();
+  broadcast();
 }
 
 function goto(presentationId: string, slideIndex: number): void {
@@ -198,6 +135,18 @@ function setTransition(next: Transition): void {
   remember();
 }
 
+/** Opens an output, or changes where an output is shown or what it shows. */
+function handleOutputCommand(command: OutputCommand): void {
+  if (command.type === 'openOutput') {
+    openOutputWindow(broadcast);
+  } else if (command.type === 'placeOutput') {
+    placeOutput(command.outputId, command.displayId);
+  } else {
+    setOutputView(command.outputId, command.view);
+  }
+  remember();
+}
+
 function handleCommand(command: Command): void {
   switch (command.type) {
     case 'next': {
@@ -220,9 +169,11 @@ function handleCommand(command: Command): void {
       setTransition(command.transition);
       break;
     }
-    case 'openOutput': {
-      createOutputWindow();
-      return;
+    case 'openOutput':
+    case 'placeOutput':
+    case 'setOutputView': {
+      handleOutputCommand(command);
+      break;
     }
     case 'reloadSongs':
     case 'openSongsFolder':
@@ -231,10 +182,6 @@ function handleCommand(command: Command): void {
     case 'lookupScripture': {
       void updateLibrary(command);
       return;
-    }
-    case 'placeOutput': {
-      chooseOutputDisplay(command.outputId, command.displayId);
-      break;
     }
     default: {
       const unknownCommand: never = command;
@@ -251,10 +198,9 @@ function handleCommand(command: Command): void {
 function restoreSession(saved: SavedSession): void {
   const { live: savedLive, outputs: savedOutputs } = saved;
   ({ transition } = saved);
-  for (const { id, displayId } of savedOutputs) {
-    if (outputs.get(id)?.displayId !== displayId) {
-      placeOutput(id, displayId);
-    }
+  for (const { id, displayId, view } of savedOutputs) {
+    placeOutput(id, displayId);
+    setOutputView(id, view);
   }
   if (savedLive) {
     goto(savedLive.presentationId, savedLive.slideIndex);
@@ -284,7 +230,7 @@ async function start(): Promise<void> {
   await updateLibrary();
   createOperatorWindow();
   for (let i = 0; i < Math.max(DEFAULT_OUTPUT_COUNT, saved.outputs.length); i += 1) {
-    createOutputWindow();
+    openOutputWindow(broadcast);
   }
   restoreSession(saved);
 }

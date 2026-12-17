@@ -1,6 +1,7 @@
 import type { PresentationState, ProgramContent, Transition } from '../../shared/types';
 import { byId } from '../shared/dom';
 import { renderSlide } from '../shared/slide';
+import { renderMonitor } from './monitor';
 
 const stage = byId('stage', HTMLDivElement);
 
@@ -58,8 +59,11 @@ function show(content: ProgramContent | null, transition: Transition): void {
 }
 
 function render(state: PresentationState): void {
-  show(state.program, state.transition);
   const output = state.outputs.find((o) => String(o.id) === outputNumber);
+  const stageView = output?.view === 'stage';
+  stage.hidden = stageView;
+  renderMonitor(stageView ? state : null);
+  show(state.program, state.transition);
   const display = String(output?.displayId);
   if (display !== shownForDisplay) {
     shownForDisplay = display;

@@ -38,11 +38,15 @@ export interface DisplayInfo {
   primary: boolean;
 }
 
+/** What an output shows: the slides for the audience, or a stage monitor for the band. */
+export type OutputView = 'audience' | 'stage';
+
 export interface OutputInfo {
   /** Number shown in the output's title and corner label. */
   id: number;
   /** Display the output fills, or null when it is a regular window. */
   displayId: number | null;
+  view: OutputView;
 }
 
 /** How the outputs change from one slide to the next. */
@@ -53,6 +57,8 @@ export interface PresentationState {
   live: LivePosition | null;
   /** Content on the outputs, or null when cleared. */
   program: ProgramContent | null;
+  /** Slide after the live one (shown on stage monitors), or null at the end. */
+  next: ProgramContent | null;
   transition: Transition;
   /** Output windows currently open. */
   outputs: OutputInfo[];
@@ -71,15 +77,20 @@ export type SongCommand =
 /** Commands that change the library: songs, or looking up a Bible passage. */
 export type LibraryCommand = SongCommand | { type: 'lookupScripture'; query: string };
 
+/** Commands that open outputs or change where and what they show. */
+export type OutputCommand =
+  | { type: 'openOutput' }
+  | { type: 'placeOutput'; outputId: number; displayId: number | null }
+  | { type: 'setOutputView'; outputId: number; view: OutputView };
+
 export type Command =
   | LibraryCommand
+  | OutputCommand
   | { type: 'next' }
   | { type: 'prev' }
   | { type: 'goto'; presentationId: string; slideIndex: number }
   | { type: 'clear' }
-  | { type: 'setTransition'; transition: Transition }
-  | { type: 'openOutput' }
-  | { type: 'placeOutput'; outputId: number; displayId: number | null };
+  | { type: 'setTransition'; transition: Transition };
 
 /** API exposed to renderers on `window.openworship` by the preload script. */
 export interface OpenWorshipAPI {
