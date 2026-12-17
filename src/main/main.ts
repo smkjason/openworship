@@ -6,9 +6,10 @@ import type {
   LivePosition,
   Presentation,
   PresentationState,
-  ProgramContent,
   SongCommand,
+  Transition,
 } from '../shared/types';
+import { program } from './program';
 import { sampleLibrary } from './sample-library';
 import { createWindow, hardenSecurity, isTrustedSender } from './security';
 import { isCommand } from './commands';
@@ -36,27 +37,14 @@ const outputs = new Map<number, Output>();
 let library: Presentation[] = sampleLibrary;
 let live: LivePosition | null = null;
 let cleared = false;
-
-function program(): ProgramContent | null {
-  if (!live || cleared) {
-    return null;
-  }
-  const { presentationId, slideIndex } = live;
-  const presentation = library.find((p) => p.id === presentationId);
-  const slide = presentation?.slides[slideIndex];
-  if (!presentation || !slide) {
-    return null;
-  }
-  return presentation.kind === 'scripture'
-    ? { kind: presentation.kind, text: slide.text, caption: slide.label }
-    : { kind: presentation.kind, text: slide.text };
-}
+let transition: Transition = 'fade';
 
 function snapshot(): PresentationState {
   return {
     library,
     live,
-    program: program(),
+    program: program(library, live, cleared),
+    transition,
     outputs: [...outputs].map(([id, { displayId }]) => ({ id, displayId })),
     displays: displays(),
   };
@@ -179,7 +167,7 @@ async function reloadSongs(command?: SongCommand): Promise<void> {
 
 /** Saves the live slide and output placements, for restoreSession after a crash. */
 function remember(): void {
-  void saveSession({ live, outputs: snapshot().outputs });
+  void saveSession({ live, transition, outputs: snapshot().outputs });
 }
 
 /** Places an output where the operator chose and remembers the choice. */
@@ -201,18 +189,26 @@ function goto(presentationId: string, slideIndex: number): void {
   remember();
 }
 
+/** Moves the live slide forward (1) or back (-1) within its presentation. */
+function step(delta: number): void {
+  if (live) {
+    goto(live.presentationId, live.slideIndex + delta);
+  }
+}
+
+function setTransition(next: Transition): void {
+  transition = next;
+  remember();
+}
+
 function handleCommand(command: Command): void {
   switch (command.type) {
     case 'next': {
-      if (live) {
-        goto(live.presentationId, live.slideIndex + 1);
-      }
+      step(1);
       break;
     }
     case 'prev': {
-      if (live) {
-        goto(live.presentationId, live.slideIndex - 1);
-      }
+      step(-1);
       break;
     }
     case 'goto': {
@@ -221,6 +217,10 @@ function handleCommand(command: Command): void {
     }
     case 'clear': {
       cleared = true;
+      break;
+    }
+    case 'setTransition': {
+      setTransition(command.transition);
       break;
     }
     case 'openOutput': {
@@ -249,7 +249,9 @@ function handleCommand(command: Command): void {
  * Picks up where the last run left off: outputs on the same displays and the
  * same slide selected, but cleared so nothing appears until the operator says.
  */
-function restoreSession({ live: savedLive, outputs: savedOutputs }: SavedSession): void {
+function restoreSession(saved: SavedSession): void {
+  const { live: savedLive, outputs: savedOutputs } = saved;
+  ({ transition } = saved);
   for (const { id, displayId } of savedOutputs) {
     if (outputs.get(id)?.displayId !== displayId) {
       placeOutput(id, displayId);

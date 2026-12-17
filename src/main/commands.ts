@@ -17,6 +17,10 @@ export function isCommand(value: unknown): value is Command {
     const { outputId, displayId } = value as { outputId?: unknown; displayId?: unknown };
     return typeof outputId === 'number' && (displayId === null || typeof displayId === 'number');
   }
+  if (type === 'setTransition') {
+    const { transition } = value as { transition?: unknown };
+    return transition === 'cut' || transition === 'fade';
+  }
   if (type === 'saveSong') {
     const { previousId, title, text } = value as {
       previousId?: unknown;

@@ -1,7 +1,7 @@
 import { readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { app } from 'electron';
-import type { LivePosition, OutputInfo } from '../shared/types';
+import type { LivePosition, OutputInfo, Transition } from '../shared/types';
 
 /**
  * What the operator was doing, saved on every slide change so that after a
@@ -10,6 +10,7 @@ import type { LivePosition, OutputInfo } from '../shared/types';
  */
 export interface SavedSession {
   live: LivePosition | null;
+  transition: Transition;
   outputs: OutputInfo[];
 }
 
@@ -37,13 +38,16 @@ function isOutputInfo(value: unknown): value is OutputInfo {
 export async function loadSession(): Promise<SavedSession> {
   try {
     const data: unknown = JSON.parse(await readFile(sessionFile(), 'utf8'));
-    const { live, outputs } = (data ?? {}) as Partial<Record<keyof SavedSession, unknown>>;
+    const { live, transition, outputs } = (data ?? {}) as Partial<
+      Record<keyof SavedSession, unknown>
+    >;
     return {
       live: isLivePosition(live) ? live : null,
+      transition: transition === 'cut' ? 'cut' : 'fade',
       outputs: Array.isArray(outputs) ? outputs.filter((o) => isOutputInfo(o)) : [],
     };
   } catch {
-    return { live: null, outputs: [] };
+    return { live: null, transition: 'fade', outputs: [] };
   }
 }
 
