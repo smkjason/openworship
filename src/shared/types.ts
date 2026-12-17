@@ -94,11 +94,14 @@ export type OutputCommand =
   | { type: 'setBackground'; name: string | null }
   | { type: 'openBackgroundsFolder' };
 
-/** A change to the setlist: add a presentation at the end, remove or move an entry. */
+/** A change to the setlist: add a presentation at the end, remove or move an entry, save or open. */
 export type SetlistEdit =
   | { action: 'add'; id: string }
   | { action: 'remove'; index: number }
-  | { action: 'move'; from: number; to: number };
+  | { action: 'move'; from: number; to: number }
+  /** Save the setlist to a file, or replace it with one opened from a file. */
+  | { action: 'save' }
+  | { action: 'open' };
 
 export type Command =
   | LibraryCommand

@@ -1,7 +1,9 @@
 import path from 'node:path';
-import { app, BrowserWindow, session } from 'electron';
+import { app, BrowserWindow, ipcMain, session } from 'electron';
 import type { IpcMainEvent, IpcMainInvokeEvent } from 'electron';
-
+import { IPC } from '../shared/types';
+import type { Command } from '../shared/types';
+import { isCommand } from './commands';
 import { devServerUrl } from './pages';
 
 const preload = path.join(__dirname, 'preload.js');
@@ -45,4 +47,13 @@ export function createWindow(options: Electron.BrowserWindowConstructorOptions):
 export function isTrustedSender(event: IpcMainEvent | IpcMainInvokeEvent): boolean {
   const url = event.senderFrame?.url ?? '';
   return devServerUrl ? url.startsWith(devServerUrl) : url.startsWith('file://');
+}
+
+/** Calls `handle` with each valid command sent by one of the app's own pages. */
+export function onCommand(handle: (command: Command) => void): void {
+  ipcMain.on(IPC.command, (event, command: unknown) => {
+    if (isTrustedSender(event) && isCommand(command)) {
+      handle(command);
+    }
+  });
 }

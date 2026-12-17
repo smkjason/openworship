@@ -1,4 +1,5 @@
 import type { PresentationState, SetlistEdit } from '../../shared/types';
+import { byId } from '../shared/dom';
 
 /*
  * The setlist: songs and readings in service order. Presenting runs on from
@@ -24,6 +25,13 @@ function iconButton(label: string, title: string, onClick: () => void): HTMLButt
   });
   return button;
 }
+
+byId('open-setlist', HTMLButtonElement).addEventListener('click', () => {
+  edit({ action: 'open' });
+});
+byId('save-setlist', HTMLButtonElement).addEventListener('click', () => {
+  edit({ action: 'save' });
+});
 
 /** "+" button for a library row, adding that presentation to the end of the setlist. */
 export function addToSetlistButton(id: string): HTMLButtonElement {

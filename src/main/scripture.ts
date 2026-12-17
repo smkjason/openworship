@@ -48,6 +48,24 @@ export async function lookupScripture(query: string): Promise<void> {
   }
 }
 
+/** Looks up passages that aren't listed yet (e.g. from an opened setlist) and lists them. */
+export async function addPassages(references: string[]): Promise<void> {
+  const listed = new Set(passageReferences());
+  const found = await Promise.all(
+    references
+      .filter((reference) => !listed.has(reference))
+      .map(async (reference) => {
+        const passage = await lookupPassage(reference);
+        return passage;
+      }),
+  );
+  for (const passage of found) {
+    if (passage) {
+      addPassage(passage);
+    }
+  }
+}
+
 /** Restores the saved list of passages, or the defaults on first run. */
 export async function restorePassages(references: string[] | null): Promise<void> {
   const wanted = references ?? DEFAULT_PASSAGES;
